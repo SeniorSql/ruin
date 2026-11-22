@@ -341,17 +341,18 @@ html[data-theme] #app>.prerender{display:none}
 .unit-row:first-of-type{border-top:0}
 .unit-row .n{color:var(--muted);font-size:13px;text-align:right}
 .unit-row .inp{margin:0;min-width:0;width:100%}
-/* колонки не растягиваются на всю ширину; «×» у новой строки — маленькая квадратная кнопка (20.11.2026) */
+/* колонки не растягиваются на всю ширину; «×» у новой строки — квадратная кнопка удаления (20.11.2026) */
 .unit-row,.unit-labels{justify-content:start}
-.unit-row [data-udel]{width:36px;min-width:36px;height:36px;padding:0;font-size:18px;line-height:1;display:grid;place-items:center}
+.unit-row [data-udel]{width:48px;min-width:48px;height:48px;padding:0;font-size:24px;line-height:1;display:grid;place-items:center}
+.unit-row .btn.danger{min-height:48px;border-color:currentColor;font-weight:700}
 .unit-row [data-k=year]{padding-left:10px;padding-right:6px}
 .unit-row .u-st{grid-column:2/-1;margin-top:-2px}
 .unit-labels{display:grid;grid-template-columns:26px minmax(0,240px) 104px auto;gap:8px;font-size:12px;font-weight:700;color:var(--muted)}
 .unit-row .u-rm-i{display:none}
 @media (max-width:760px){
   /* телефон (20.11.2026): номер, год и «×» — одной строкой; «Убрать» у сохранённой машины — тоже квадратным «×» */
-  .unit-row,.unit-labels{grid-template-columns:18px minmax(0,1fr) 72px 36px;gap:6px;justify-content:stretch}
-  .unit-row [data-urm]{width:36px;min-width:36px;height:36px;padding:0;font-size:18px;line-height:1;display:grid;place-items:center}
+  .unit-row,.unit-labels{grid-template-columns:18px minmax(0,1fr) 72px 48px;gap:6px;justify-content:stretch}
+  .unit-row [data-urm]{width:48px;min-width:48px;height:48px;padding:0;font-size:24px;line-height:1;display:grid;place-items:center}
   .unit-row .u-rm-t{display:none}
   .unit-row .u-rm-i{display:inline}
   .unit-row .u-st{margin:0}
