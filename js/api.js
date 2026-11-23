@@ -62,7 +62,7 @@ export async function loadCategories() {
 export const categoryById = (id) => state.categories.find((c) => c.id === Number(id));
 
 // Редакция согласия на обработку ПДн и пользовательского соглашения. Поменяли текст — повысьте версию, и пользователи подтвердят заново.
-export const CONSENT_VERSION = '2026-11-06';
+export const CONSENT_VERSION = '2026-11-23';
 
 // Выход. Если сервер не ответил (VPN, блокировщик, обрыв связи), библиотека оставляет сессию —
 // тогда сами убираем её из этого браузера и перезагружаем страницу.

@@ -56,7 +56,8 @@ function register(app, next) {
       <label class="f"><span>${t('Пароль', 'Password')} <i>*</i></span><input class="inp" type="password" name="password" required minlength="10" autocomplete="new-password">
         <div class="hint">${t('Минимум 10 символов. Лучше фраза из нескольких слов.', 'At least 10 characters. A phrase of several words works best.')}</div></label>
       <label class="check"><input type="checkbox" name="terms" required><span>${t('Принимаю <a href="#/terms" target="_blank">пользовательское соглашение</a>', 'I accept the <a href="#/terms" target="_blank">terms of use</a>')}</span></label>
-      <label class="check"><input type="checkbox" name="pd" required><span>${t('Даю <a href="#/consent" target="_blank">согласие на обработку персональных данных</a> и ознакомлен(а) с <a href="#/privacy" target="_blank">политикой</a>', 'I give my <a href="#/consent" target="_blank">consent to personal data processing</a> and have read the <a href="#/privacy" target="_blank">privacy policy</a>')}</span></label>
+      <label class="check"><input type="checkbox" name="pd" required><span>${t('Даю <a href="#/consent" target="_blank">согласие на обработку персональных данных</a>', 'I give my <a href="#/consent" target="_blank">consent to personal data processing</a>')}</span></label>
+      <p><a href="#/privacy" target="_blank">${t('Политика обработки персональных данных', 'Privacy policy')}</a></p>
       <button class="btn wide">${t('Создать аккаунт', 'Create account')}</button>
     </form>
     <p class="small muted" style="margin-top:14px">${t('Уже есть аккаунт?', 'Already have an account?')} <a href="#/login">${t('Войти', 'Log in')}</a></p>`);

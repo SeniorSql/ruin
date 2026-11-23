@@ -140,15 +140,26 @@ function startMetrika() {
   window.ym.l = Date.now();
   const s = document.createElement('script');
   s.async = true; s.src = 'https://mc.yandex.ru/metrika/tag.js';
-  document.head.appendChild(s);
+  if (!document.querySelector('script[src="https://mc.yandex.ru/metrika/tag.js"]')) document.head.appendChild(s);
   window.ym(YM_ID, 'init', { clickmap: true, trackLinks: true, accurateTrackBounce: true, webvisor: false, defer: true });
   ymHit();
 }
 function ymHit() {
-  if (!ymOn) return;
-  try { window.ym(YM_ID, 'hit', location.href, { title: document.title, referer: document.referrer }); } catch {}
+  if (!ymOn || !analyticsAllowed()) return;
+  try { window.ym(YM_ID, 'hit', location.origin + visitPath(), { title: document.title, referer: document.referrer ? new URL(document.referrer).origin : '' }); } catch {}
 }
-window.addEventListener('ruin:cookie', startMetrika);
+function syncAnalytics() {
+  if (analyticsAllowed()) {
+    startMetrika();
+  } else if (ymOn) {
+    ymOn = false;
+    window.ym(YM_ID, 'destruct');
+  }
+}
+window.addEventListener('ruin:cookie', syncAnalytics);
+window.addEventListener('storage', event => {
+  if (event.key === COOKIE_KEY || event.key === null) syncAnalytics();
+});
 
 // ---------- свой счётчик посещений (SQL 35, v=96) — для вкладки «Посещаемость» в админке ----------
 // Без cookie, IP и привязки к человеку: визит = случайный номер вкладки (sessionStorage, живёт до её закрытия).
@@ -182,12 +193,13 @@ function visitSource() {
 function visitPath(mod) {
   // Страницы для поисковиков (/arenda/…/) — по адресу; разделы сайта (#/…) — без параметров, номера и коды заменяем на «*»
   if (location.pathname !== '/' && !location.hash) return location.pathname.slice(0, 120);
+  if (location.hash && !location.hash.startsWith('#/')) return '/';
   const p = (location.hash.split('?')[0] || '#/').replace(/\/[0-9a-f-]{8,}(?=\/|$)/gi, '/*').replace(/\/\d+(?=\/|$)/g, '/*');
   return p.slice(0, 120) || '#/' + (mod || '');
 }
 function trackView(mod) {
   try {
-    if (!configured || navigator.webdriver || BOT_RE.test(navigator.userAgent)) return;
+    if (!analyticsAllowed() || !configured || navigator.webdriver || BOT_RE.test(navigator.userAgent)) return;
     if (state.profile?.is_platform_admin) { localStorage.setItem('ruin.noStats', '1'); return; }
     if (localStorage.getItem('ruin.noStats') === '1') return;
     let sid = sessionStorage.getItem('ruin.sid');
@@ -544,11 +556,13 @@ function askConsent() {
   consentOpen = true;
   const m = modal(t(`<h2>Обновили документы</h2>
     <p>Мы оформили отдельное <a href="#/consent" target="_blank">согласие на обработку персональных данных</a>, обновили <a href="#/privacy" target="_blank">политику</a> и <a href="#/terms" target="_blank">пользовательское соглашение</a>. Чтобы продолжить работу, подтвердите согласие.</p>
-    <form id="cf"><label class="check"><input type="checkbox" name="pd" required><span>Даю согласие на обработку персональных данных и принимаю пользовательское соглашение</span></label>
+    <form id="cf"><label class="check"><input type="checkbox" name="pd" required><span>Даю согласие на обработку персональных данных</span></label>
+      <label class="check"><input type="checkbox" name="terms" required><span>Принимаю пользовательское соглашение</span></label>
       <div class="actions"><button class="btn">Подтвердить</button><button class="btn ghost" type="button" data-out>Выйти из аккаунта</button></div></form>`,
     `<h2>Our documents have been updated</h2>
     <p>We have issued a separate <a href="#/consent" target="_blank">personal data processing consent</a> and updated the <a href="#/privacy" target="_blank">privacy policy</a> and <a href="#/terms" target="_blank">terms of use</a>. Please confirm your consent to continue.</p>
-    <form id="cf"><label class="check"><input type="checkbox" name="pd" required><span>I consent to the processing of my personal data and accept the terms of use</span></label>
+    <form id="cf"><label class="check"><input type="checkbox" name="pd" required><span>I consent to the processing of my personal data</span></label>
+      <label class="check"><input type="checkbox" name="terms" required><span>I accept the terms of use</span></label>
       <div class="actions"><button class="btn">Confirm</button><button class="btn ghost" type="button" data-out>Log out</button></div></form>`),
     { onClose: () => { consentOpen = false; } });
   m.el.querySelector('[data-out]').onclick = async () => { if (!await signOutSafe()) return; m.close(); await loadMe(); refreshShell(); go('#/'); };
