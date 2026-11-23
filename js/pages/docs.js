@@ -10,7 +10,7 @@ export async function render(app, { id, type }) {
   if (!TITLES[type]) { app.innerHTML = emptyState('Документ недоступен', 'Документы сделки — в карточке сделки, блок «Документы».'); return; }
   let d, priv, events, units;
   try {
-    d = await q(sb.from('deals').select('*, equipment(title,brand,model,year,specs,city,price_unit,price_minor,shift_hours,categories(code)), cust:organizations!deals_customer_org_id_fkey(id,name,type,inn,ogrn,city), prov:organizations!deals_provider_org_id_fkey(id,name,type,inn,ogrn,city)').eq('id', id).maybeSingle());
+    d = await q(sb.from('deals').select('*, equipment!deals_equipment_id_fkey(title,brand,model,year,specs,city,price_unit,price_minor,shift_hours,categories(code)), cust:organizations!deals_customer_org_id_fkey(id,name,type,inn,ogrn,city), prov:organizations!deals_provider_org_id_fkey(id,name,type,inn,ogrn,city)').eq('id', id).maybeSingle());
     if (!d) { app.innerHTML = emptyState('Документ недоступен', 'Сделка не найдена или относится к другой организации — переключите организацию в меню под вашим именем.'); return; }
     [priv, events, units] = await Promise.all([
       rpc('get_deal_private', { p_deal: id }),

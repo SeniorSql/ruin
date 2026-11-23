@@ -20,7 +20,7 @@ async function list(app, query) {
   try { sessionStorage.setItem('ruin.dealTab', tab); } catch {}
   let rows;
   try {
-    rows = await q(sb.from('deals').select('*, equipment(title,photos), cust:organizations!deals_customer_org_id_fkey(name,type), prov:organizations!deals_provider_org_id_fkey(name)')
+    rows = await q(sb.from('deals').select('*, equipment!deals_equipment_id_fkey(title,photos), cust:organizations!deals_customer_org_id_fkey(name,type), prov:organizations!deals_provider_org_id_fkey(name)')
       .eq(tab === 'customer' ? 'customer_org_id' : 'provider_org_id', o.id).order('created_at', { ascending: false }).limit(200));
   } catch (err) { app.innerHTML = errorState(err); return; }
   const extWait = state.counters.ext_wait || {};
@@ -66,7 +66,7 @@ function unitsHtml(units, d, amProv) {
 async function detail(app, id) {
   let d, events, priv, conv, ext, units;
   try {
-    d = await q(sb.from('deals').select('*, equipment(id,title,photos,brand,model,year,city), cust:organizations!deals_customer_org_id_fkey(id,name,type,inn), prov:organizations!deals_provider_org_id_fkey(id,name,type,inn,verification_status)').eq('id', id).maybeSingle());
+    d = await q(sb.from('deals').select('*, equipment!deals_equipment_id_fkey(id,title,photos,brand,model,year,city), cust:organizations!deals_customer_org_id_fkey(id,name,type,inn), prov:organizations!deals_provider_org_id_fkey(id,name,type,inn,verification_status)').eq('id', id).maybeSingle());
     if (!d) { app.innerHTML = emptyState('Сделка не найдена', 'Возможно, она относится к другой организации — переключите организацию в меню под вашим именем (справа вверху).'); return; }
     [events, priv, conv, ext, units] = await Promise.all([
       q(sb.from('deal_events').select('*').eq('deal_id', id).order('ts')),

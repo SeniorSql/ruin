@@ -22,7 +22,7 @@ export async function render(app, _p, query) {
   const today = mskDate(0);
   let deals, notes, exts;
   try {
-    deals = await q(sb.from('deals').select('*, equipment(id,title), cust:organizations!deals_customer_org_id_fkey(name,type), prov:organizations!deals_provider_org_id_fkey(name)')
+    deals = await q(sb.from('deals').select('*, equipment!deals_equipment_id_fkey(id,title), cust:organizations!deals_customer_org_id_fkey(name,type), prov:organizations!deals_provider_org_id_fkey(name)')
       .eq(prov ? 'provider_org_id' : 'customer_org_id', o.id).neq('status', 'CANCELLED').order('start_date').limit(400));
     deals = deals.filter((d) => d.status !== 'COMPLETED' || (d.completed_at && new Date(d.completed_at) > Date.now() - 30 * 864e5));
     [notes, exts] = await Promise.all([

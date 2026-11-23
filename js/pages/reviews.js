@@ -13,7 +13,7 @@ export async function render(app, _p, query) {
       q(sb.from('reviews').select('*, deals(id,number), author:organizations!reviews_author_org_id_fkey(name,type)').eq('subject_org_id', o.id)
         .in('status', ['PUBLISHED', 'TEXT_HIDDEN']).order('published_at', { ascending: false })),
       q(sb.from('reviews').select('*, deals(id,number), subject:organizations!reviews_subject_org_id_fkey(name,type)').eq('author_org_id', o.id).order('created_at', { ascending: false })),
-      q(sb.from('deals').select('id,number,completed_at,customer_org_id,provider_org_id,equipment(title)')
+      q(sb.from('deals').select('id,number,completed_at,customer_org_id,provider_org_id,equipment!deals_equipment_id_fkey(title)')
         .or(`customer_org_id.eq.${o.id},provider_org_id.eq.${o.id}`).eq('status', 'COMPLETED')
         .gte('completed_at', new Date(Date.now() - 14 * 864e5).toISOString()).order('completed_at', { ascending: false })),
       rpc('org_rating', { p_org: o.id, p_role: o.can_provide ? 'PROVIDER' : 'CUSTOMER' }).catch(() => null)
