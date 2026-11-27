@@ -109,7 +109,7 @@ async function users(box, query) {
 }
 
 // ---------- Посещаемость (SQL 35, v=96): свой счётчик, без IP и cookie; админы и роботы не считаются ----------
-const SRC_NAMES = { direct: 'Прямые заходы', yandex: 'Яндекс', google: 'Google', telegram: 'Telegram', vk: 'ВКонтакте', max: 'MAX',
+const SRC_NAMES = { direct: 'Прямые заходы', yandex: 'Яндекс', google: 'Google', telegram: 'Telegram', vk: 'ВКонтакте', dzen: 'Дзен', max: 'MAX',
   whatsapp: 'WhatsApp', 'mail.ru': 'Mail.ru', bing: 'Bing', '2gis': '2ГИС', app: 'Приложение RUIN' };
 const srcName = (s) => SRC_NAMES[s] || (s.startsWith('site:') ? 'Сайт ' + s.slice(5) : 'Метка: ' + s);
 const PAGE_NAMES = { '#/': 'Главная', '#/catalog': 'Каталог техники', '#/item/*': 'Карточка техники', '#/about': 'О компании',
