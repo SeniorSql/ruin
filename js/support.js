@@ -8,7 +8,8 @@ export const SUPPORT = {
   // Официальные каналы RUIN (14.11.2026) — подвал, «Поддержка», «О компании»; для Яндекса — sameAs в server/seo_gen.py
   telegram: 'https://t.me/ruin_ru',
   vk: 'https://vk.ru/ruinru',
-  dzen: 'https://dzen.ru/ruin',   // канал в Дзене (27.11.2026)
+  // канал в Дзене https://dzen.ru/ruin (27.11.2026). Ссылка — через /dzen/ (переход): блокировщики рекламы прячут ссылки на dzen.ru
+  dzen: '/dzen/',
   address: t('г. Москва, Алтуфьевское шоссе, д. 26А, кв. 72', 'Altufyevskoye Shosse 26A, apt. 72, Moscow, Russia'),
   operator: t('ИП Исмаилов Этибар Худавердиевич', 'Sole proprietor Etibar Khudaverdiyevich Ismailov'),
   hours: t('Отвечаем на письма в будни с 9:00 до 19:00 МСК, обычно в течение рабочего дня.', 'We answer emails on weekdays 9:00–19:00 Moscow time, usually within one business day.')
