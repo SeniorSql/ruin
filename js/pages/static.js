@@ -217,7 +217,7 @@ async function aboutPage(app) {
       <a class="ab-contact" href="tel:+79161454220"><span class="ab-ic">${AB_IC.phone}</span><span><small>Телефон</small><b>+7 916 145-42-20</b></span></a>
       <a class="ab-contact" href="https://t.me/ruin_ru" target="_blank" rel="noopener"><span class="ab-ic">${AB_IC.tg}</span><span><small>Telegram-канал</small><b>@ruin_ru</b></span></a>
       <a class="ab-contact" href="https://vk.ru/ruinru" target="_blank" rel="noopener"><span class="ab-ic">${AB_IC.vk}</span><span><small>ВКонтакте</small><b>vk.ru/ruinru</b></span></a>
-      <a class="ab-contact" href="https://dzen.ru/ruin" target="_blank" rel="noopener"><span class="ab-ic">${AB_IC.dz}</span><span><small>Дзен</small><b>dzen.ru/ruin</b></span></a>
+      <a class="ab-contact" href="/dzen/" target="_blank" rel="noopener"><span class="ab-ic">${AB_IC.dz}</span><span><small>Дзен</small><b>dzen.ru/ruin</b></span></a>
     </div>
   </div>`;
 
