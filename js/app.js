@@ -175,6 +175,7 @@ function visitSource() {
     else if (document.referrer) {
       const h = new URL(document.referrer).hostname.replace(/^www\./, '');
       if (h === location.hostname.replace(/^www\./, '')) src = 'direct';
+      else if (/(^|\.)(dzen\.ru|zen\.yandex\.(ru|com))$/.test(h)) src = 'dzen';   // канал RUIN в Дзене (27.11.2026)
       else if (/(^|\.)(yandex\.[a-z]+|ya\.ru)$/.test(h)) src = 'yandex';
       else if (/(^|\.)google\.[a-z.]+$/.test(h)) src = 'google';
       else if (/(^|\.)(t\.me|telegram\.(org|me))$/.test(h)) src = 'telegram';
@@ -448,7 +449,8 @@ const FOOTER = `<footer class="foot"><span>© RUIN, ${new Date().getFullYear()}<
     <a href="#/terms">${t('Пользовательское соглашение', 'Terms of use')}</a><a href="#/privacy">${t('Политика обработки ПДн', 'Privacy policy')}</a><a href="#/consent">${t('Согласие на обработку ПДн', 'Personal data consent')}</a><a href="#" data-cookies>${t('Настройки cookie', 'Cookie settings')}</a></div></details>
   <span class="foot-soc">${/* официальные каналы RUIN (14.11.2026), те же адреса — SUPPORT в js/support.js */''}
     <a href="https://t.me/ruin_ru" target="_blank" rel="noopener" aria-label="${t('Telegram-канал RUIN', 'RUIN Telegram channel')}" title="Telegram"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.4 4.2 2.9 11.3c-1.3.5-1.3 1.2-.2 1.6l4.7 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.8-.4l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.3-1.5ZM9.6 14.1l8.8-5.6c.4-.3.8-.1.5.2l-7.3 6.6-.3 3.1z"/></svg></a>
-    <a href="https://vk.ru/ruinru" target="_blank" rel="noopener" aria-label="${t('RUIN во ВКонтакте', 'RUIN on VK')}" title="${t('ВКонтакте', 'VK')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.2 18c-6.1 0-9.6-4.2-9.7-11.2h3.1c.1 5.1 2.3 7.3 4.1 7.7V6.8h2.9v4.4c1.8-.2 3.6-2.2 4.3-4.4h2.9c-.5 2.7-2.5 4.7-3.9 5.5 1.4.7 3.7 2.4 4.6 5.7h-3.2c-.7-2.2-2.4-3.9-4.7-4.1V18z"/></svg></a></span>
+    <a href="https://vk.ru/ruinru" target="_blank" rel="noopener" aria-label="${t('RUIN во ВКонтакте', 'RUIN on VK')}" title="${t('ВКонтакте', 'VK')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.2 18c-6.1 0-9.6-4.2-9.7-11.2h3.1c.1 5.1 2.3 7.3 4.1 7.7V6.8h2.9v4.4c1.8-.2 3.6-2.2 4.3-4.4h2.9c-.5 2.7-2.5 4.7-3.9 5.5 1.4.7 3.7 2.4 4.6 5.7h-3.2c-.7-2.2-2.4-3.9-4.7-4.1V18z"/></svg></a>
+    <a href="https://dzen.ru/ruin" target="_blank" rel="noopener" aria-label="${t('RUIN в Дзене', 'RUIN on Dzen')}" title="${t('Дзен', 'Dzen')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.3 5.4 4.6 9.7 10 10-5.4.3-9.7 4.6-10 10-.3-5.4-4.6-9.7-10-10 5.4-.3 9.7-4.6 10-10z"/></svg></a></span>
   <a class="foot-dl" href="/dogovor-arendy-spetstehniki/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>${t('Скачать договор и бланки ЭСМ', 'Download contract and ESM forms')}</a></footer>`;
 
 export async function route() {
