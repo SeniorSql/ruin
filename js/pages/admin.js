@@ -1,6 +1,6 @@
 // Админка: проверка организаций, модерация техники, жалобы (Модуль 12, SCR-ADM)
-import { sb, q, rpc, isAdmin, state, refreshCounters, loadMe } from '../api.js';
-import { esc, status, toast, askReason, emptyState, errorState, dateTime, ORG_TYPE, photoOf, priceText, qs, money, mskToday, plural, modal } from '../ui.js';
+import { sb, q, rpc, isAdmin, canEditAll, state, refreshCounters, loadMe } from '../api.js';
+import { esc, status, toast, askReason, emptyState, errorState, dateTime, ORG_TYPE, photoOf, priceText, qs, money, mskToday, plural, modal, busy } from '../ui.js';
 import { route, refreshShell } from '../app.js';
 import { manualMask } from '../photoMask.js';
 // Претензии убраны с сайта (11.11.2026, v=73): вкладки нет, счётчик не учитывается
@@ -36,8 +36,7 @@ export async function render(app, _p, query) {
 }
 
 // ---------- Пользователи (SQL 36, 20.11.2026): только для двух почт; сервер проверяет сам (can_see_users) ----------
-const USERS_EMAILS = ['etibarvtb@gmail.com', 'artur-geydarov@mail.ru'];
-const canSeeUsers = () => USERS_EMAILS.includes((state.user?.email || '').toLowerCase());
+const canSeeUsers = canEditAll;   // те же две почты (api.js)
 const ORG_SHORT = { PERSON: 'Частное лицо', SOLE_PROP: 'ИП', LEGAL: 'Юрлицо', SELF_EMPLOYED: 'Самозанятый' };
 const VER = { DRAFT: ['', 'не на проверке'], PENDING_REVIEW: ['warn', 'на проверке'], VERIFIED: ['ok', 'проверена'],
   REQUIRES_UPDATE: ['warn', 'нужны правки'], REJECTED: ['err', 'отклонена'], SUSPENDED: ['err', 'заблокирована'] };
@@ -279,6 +278,8 @@ async function orgs(box, { status: st, search }) {
           : `<button class="btn sm" data-o="${o.id}" data-d="VERIFIED">Подтвердить</button>
              <button class="btn ghost sm" data-o="${o.id}" data-d="REQUIRES_UPDATE">На доработку</button>
              <button class="btn danger sm" data-o="${o.id}" data-d="REJECTED">Отклонить</button>`}
+        ${!o.closed_at && canEditAll() ? `<button class="btn ghost sm" data-editorg="${o.id}">✎ Редактировать</button>` : ''}
+        ${o.can_provide ? `<a class="btn ghost sm" href="#/company/${o.id}">Техника →</a>` : ''}
         ${o.closed_at ? '' : `<button class="btn ghost sm" data-delorg="${o.id}">Удалить организацию</button>`}
       </div></div>`).join('')}</div>` : emptyState(st ? 'Очередь пуста' : 'Ничего не найдено', st
         ? 'Новых заявок нет. Организация попадает сюда, когда её владелец нажимает «Отправить на проверку» в разделе «Профиль и организации».'
@@ -297,6 +298,40 @@ async function orgs(box, { status: st, search }) {
     const { deleteOrgFlow } = await import('./account.js');
     if (await deleteOrgFlow(b.dataset.delorg)) { await loadMe(); refreshShell(); route(); }
   });
+  box.querySelectorAll('[data-editorg]').forEach((b) => b.onclick = () => {
+    const o = rows.find((x) => x.id === b.dataset.editorg);
+    if (o) adminEditOrg(o, c[o.id] || {});
+  });
+}
+
+// Правка данных чужой организации администратором (SQL 40, 06.12.2026): без кода и без повторной проверки,
+// роли (заказчик/исполнитель) не меняются — их переключает только владелец. Владелец получит уведомление.
+function adminEditOrg(o, c) {
+  const m = modal(`<h2>Данные организации</h2>
+    <div class="banner warn">Вы правите данные «${esc(o.name)}» как администратор. Сохранится сразу, без кода и повторной проверки. Владелец получит уведомление, правка запишется в журнал.</div>
+    <form id="aof"><div class="form-error hidden"></div>
+      <label class="f"><span>Название <i>*</i></span><input class="inp" name="name" value="${esc(o.name)}" required maxlength="200"></label>
+      <div class="grid2"><label class="f"><span>ИНН <i>*</i></span><input class="inp" name="inn" value="${esc(o.inn || '')}" required inputmode="numeric" maxlength="12"></label>
+        <label class="f"><span>ОГРН</span><input class="inp" name="ogrn" value="${esc(o.ogrn || '')}" inputmode="numeric" maxlength="15"></label></div>
+      <label class="f"><span>Город</span><input class="inp" name="city" value="${esc(o.city || '')}" maxlength="100"></label>
+      <div class="grid2"><label class="f"><span>Телефон</span><input class="inp" name="phone" type="tel" value="${esc(c.phone || '')}" maxlength="40"></label>
+        <label class="f"><span>Email</span><input class="inp" name="email" type="email" value="${esc(c.email || '')}" maxlength="120"></label></div>
+      <label class="f"><span>Контактное лицо</span><input class="inp" name="contact" value="${esc(c.contact_person || '')}" maxlength="120"></label>
+      <div class="actions"><button class="btn dark">Сохранить</button><button type="button" class="btn ghost" data-c>Отмена</button></div></form>`);
+  m.el.querySelector('[data-c]').onclick = () => m.close();
+  m.el.querySelector('#aof').onsubmit = (ev) => {
+    ev.preventDefault();
+    const f = ev.target;
+    busy(f.querySelector('.btn.dark'), async () => {
+      try {
+        await rpc('update_organization', {
+          p_org: o.id, p_name: f.name.value.trim(), p_inn: f.inn.value.trim(), p_ogrn: f.ogrn.value.trim() || null,
+          p_city: f.city.value, p_can_order: o.can_order, p_can_provide: o.can_provide,
+          p_phone: f.phone.value, p_email: f.email.value, p_contact: f.contact.value });
+        m.close(); toast('Сохранено. Владелец получит уведомление'); route();
+      } catch (err) { const el = f.querySelector('.form-error'); el.textContent = err.message; el.classList.remove('hidden'); }
+    });
+  };
 }
 
 async function equipment(box) {
@@ -311,6 +346,7 @@ async function equipment(box) {
       ${e.description ? `<div class="small" style="margin-top:4px;white-space:pre-wrap">${esc(e.description.slice(0, 400))}</div>` : ''}</div>
       <div class="actions" style="justify-content:flex-end">
         ${(e.photos || []).length ? `<button class="btn ghost sm" data-pm="${e.id}" title="Закрыть телефон или название компании на фото">Фото: закрыть надпись</button>` : ''}
+        ${canEditAll() && state.org?.id !== e.org_id ? `<a class="btn ghost sm" href="#/fleet/${e.id}?admin=1">✎ Редактировать</a>` : ''}
         <button class="btn sm" data-e="${e.id}" data-d="PUBLISHED">Опубликовать</button>
         <button class="btn danger sm" data-e="${e.id}" data-d="REJECTED">Отклонить</button></div></div>`;
   }).join('')}</div>` : emptyState('Очередь пуста', 'Нет карточек на модерации.');
