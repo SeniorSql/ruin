@@ -1,5 +1,5 @@
 // Карточка техники: галерея, характеристики, календарь, калькулятор, бронь (SCR-CAT-03, раздел H)
-import { sb, state, q, rpc, canManage } from '../api.js';
+import { sb, state, q, rpc, canManage, canEditAll } from '../api.js';
 import { esc, money, priceText, photoOf, initials, specValue, SPEC_LABELS, POLICY, UNIT, status, modal, toast, busy,
   mskToday, date, idemKey, plural, errorState, safeUrl } from '../ui.js';
 import { EQ_SELECT, productCard, loadFavs, bindFavs } from '../cards.js';
@@ -25,6 +25,8 @@ export async function render(app, { id }) {
   const yearText = isGroup && gInfo?.year_min ? (gInfo.year_min === gInfo.year_max ? String(gInfo.year_min) : `${gInfo.year_min}–${gInfo.year_max}`) : (e.year ? String(e.year) : '');
   const org = e.organizations || {};
   const mine = state.orgs.some((o) => o.id === e.org_id);
+  // Администратор (две почты, SQL 40) правит любую карточку; своя текущая организация — обычной кнопкой «Редактировать карточку»
+  const adminEdit = canEditAll() && state.org?.id !== e.org_id;
   const photos = (e.photos || []).map((p) => (typeof p === 'string' ? { url: p } : p));
   const [stats, favs, rating] = await Promise.all([rpc('public_org_stats', { p_org: e.org_id }).catch(() => ({})), loadFavs(),
     rpc('org_rating', { p_org: e.org_id, p_role: 'PROVIDER' }).catch(() => ({}))]);
@@ -109,7 +111,8 @@ export async function render(app, { id }) {
           </form>
           <div id="quote"></div>
           <div class="actions" style="flex-direction:column;align-items:stretch" id="cta"></div>
-          ${mine ? `<a class="btn ghost wide" style="margin-top:8px" href="#/fleet/${e.id}">${t('Редактировать карточку', 'Edit listing')}</a>` : ''}
+          ${adminEdit ? `<a class="btn ghost wide" style="margin-top:8px" href="#/fleet/${e.id}?admin=1">✎ ${t('Редактировать (администратор)', 'Edit (admin)')}</a>`
+            : mine ? `<a class="btn ghost wide" style="margin-top:8px" href="#/fleet/${e.id}">${t('Редактировать карточку', 'Edit listing')}</a>` : ''}
         </div>
       </aside>
     </div>
