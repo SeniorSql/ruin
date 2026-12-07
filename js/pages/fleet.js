@@ -1,5 +1,5 @@
 // Мой парк: список техники, мастер карточки, фото, календарь и блокировки (SCR-CAT-06/07/08)
-import { sb, state, q, rpc, loadCategories, categoryById, uploadPhoto, canManage, actsAsProvider, calStale, refreshCounters } from '../api.js';
+import { sb, state, q, rpc, loadCategories, categoryById, uploadPhoto, canManage, canEditAll, actsAsProvider, calStale, refreshCounters } from '../api.js';
 import { esc, money, priceText, photoOf, status, toast, busy, confirmBox, emptyState, errorState, SPEC_LABELS, CATEGORY_SPECS,
   toMinor, fromMinor, mskToday, date, statusLabel, POLICY, POLICY_CHOICES, policyChoice } from '../ui.js';
 import { go, route, refreshShell } from '../app.js';
@@ -19,6 +19,8 @@ const likeExact = (s) => String(s || '').replace(/[\\%_]/g, (c) => '\\' + c);
 const YEAR_MAX = new Date().getFullYear() + 1;
 
 export async function render(app, params, query, pattern) {
+  // Правка чужой карточки администратором (SQL 40, 06.12.2026): #/fleet/<id>?admin=1 — только две почты (canEditAll)
+  if (pattern === 'fleet/:id' && query?.admin === '1' && canEditAll()) return adminEditor(app, params.id, query);
   const o = state.org;
   // Смотреть свою технику можно, если она есть, даже когда галочку «Исполнитель» сняли; добавлять новую — только исполнителю
   if (!(pattern === 'fleet/new' ? o.can_provide : actsAsProvider(o))) {
@@ -55,7 +57,24 @@ async function list(app, o) {
     : emptyState('Пока нет техники', 'Добавьте первую единицу — заказчики увидят её в каталоге после модерации.', canManage() && o.can_provide ? '<a class="btn" href="#/fleet/new">Добавить технику</a>' : '')}`;
 }
 
+// Администратор открывает карточку любой организации: та же форма, но от имени организации-владельца.
+// Сохранение, фото, машины группы и календарь пропускает база (SQL 40), владелец получает уведомление.
+async function adminEditor(app, id, query) {
+  await loadCategories();
+  let row, org;
+  try {
+    row = await q(sb.from('equipment').select('id,org_id,group_id,status').eq('id', id).maybeSingle());
+    org = row && await q(sb.from('organizations').select('*').eq('id', row.org_id).maybeSingle());
+  } catch (err) { app.innerHTML = errorState(err); return; }
+  if (!row || !org) { app.innerHTML = emptyState('Карточка не найдена', 'Возможно, её удалили.', '<a class="btn" href="#/admin">В админку</a>'); return; }
+  // Техника текущей (своей) организации — обычный редактор, без режима администратора
+  if (state.org?.id === org.id) { go(`#/fleet/${id}`); return; }
+  return editor(app, { ...org, role: 'OWNER', adminEdit: true }, id, query);
+}
+
 async function editor(app, o, id, query = {}) {
+  // Ссылки внутри редактора: у администратора сохраняем ?admin=1, иначе он попадёт в «Мою технику» своей организации
+  const fl = (eqId, extra = '') => `#/fleet/${eqId}${o.adminEdit ? '?admin=1' + (extra ? '&' + extra : '') : (extra ? '?' + extra : '')}`;
   let e = { category_id: '', brand: '', model: '', year: '', title: '', description: '', city: o.city || '', district: '', service_radius_km: 50,
     with_operator: true, without_operator: false, price_unit: 'SHIFT', price_minor: null, shift_hours: 8, min_units: 1, operator_minor: 0,
     delivery_minor: 0, deposit_minor: 0, cancel_policy: 'FLEXIBLE', instant_book: false, specs: {}, photos: [], status: 'DRAFT' };
@@ -63,12 +82,12 @@ async function editor(app, o, id, query = {}) {
     const row = await q(sb.from('equipment').select('*').eq('id', id).eq('org_id', o.id).maybeSingle());
     if (!row) { app.innerHTML = emptyState('Карточка не найдена', 'Возможно, она принадлежит другой организации. Переключите организацию в меню под вашим именем (справа вверху).'); return; }
     // Машина из группы открывается в карточке группы, её календарь — выбран внизу
-    if (row.group_id && row.group_id !== row.id && row.status !== 'ARCHIVED') { go(`#/fleet/${row.group_id}?unit=${row.id}${query.go ? '&go=' + query.go : ''}`); return; }
+    if (row.group_id && row.group_id !== row.id && row.status !== 'ARCHIVED') { go(fl(row.group_id, `unit=${row.id}${query.go ? '&go=' + query.go : ''}`)); return; }
     e = row;
   }
   let photos = (e.photos || []).map((p) => (typeof p === 'string' ? { url: p } : p));
   const cats = state.categories;
-  const editable = canManage();
+  const editable = canManage(o);
   // Машины карточки (SQL 37): первая — сама карточка. Госномер и год обязательны у каждой (решение Этибара 20.11.2026)
   let units = [{ id: null, reg: '', year: '' }];
   if (id) {
@@ -85,13 +104,15 @@ async function editor(app, o, id, query = {}) {
   }
 
   app.innerHTML = `
-    <div class="crumbs"><a href="#/fleet">Моя техника</a> › <b>${id ? esc(e.title) : 'Новая карточка'}</b></div>
+    <div class="crumbs">${o.adminEdit ? `<a href="#/admin?tab=all">Админка</a> › <a href="#/company/${o.id}">${esc(o.name)}</a>` : '<a href="#/fleet">Моя техника</a>'} › <b>${id ? esc(e.title) : 'Новая карточка'}</b></div>
+    ${o.adminEdit ? `<div class="banner warn" style="display:block"><b>Вы правите карточку организации «${esc(o.name)}» как администратор.</b>
+      Изменения сохранятся сразу, без повторной модерации. Владелец получит уведомление, правка запишется в журнал.</div>` : ''}
     <div class="page-head"><div><h1>${id ? esc(e.title) : 'Новая техника'}</h1>${id ? `<div style="margin-top:6px">${status('equipment', e.status)}</div>` : ''}</div>
       ${id && e.status === 'PUBLISHED' ? `<a class="btn ghost" href="#/item/${id}">Открыть в каталоге</a>` : ''}</div>
     ${e.moderation_comment && ['REJECTED', 'HIDDEN'].includes(e.status) ? `<div class="banner err">Комментарий модератора: ${esc(e.moderation_comment)}</div>` : ''}
     ${e.status === 'PENDING_MODERATION' ? '<div class="banner info">Карточка на модерации — обычно это занимает до 1 рабочего дня. Мы пришлём уведомление.</div>' : ''}
     ${groupSize() > 1 ? `<div class="banner info">Группа из ${groupSize()} одинаковых машин. В каталоге — одна карточка «${groupSize()} шт.». Описание, фото, цены и условия общие: изменения применяются ко всем машинам. Госномер, год и календарь — у каждой машины свои.</div>` : ''}
-    ${twins.length ? `<div class="banner warn" style="display:block">У вас есть ещё ${twins.length} ${twins.length === 1 ? 'такая же карточка' : 'таких же карточки'} (${esc(e.brand)} ${esc(e.model)}): ${twins.map((x) => `<a href="#/fleet/${x.id}">${esc(x.title)}</a>`).join(', ')}.
+    ${twins.length ? `<div class="banner warn" style="display:block">У вас есть ещё ${twins.length} ${twins.length === 1 ? 'такая же карточка' : 'таких же карточки'} (${esc(e.brand)} ${esc(e.model)}): ${twins.map((x) => `<a href="${fl(x.id)}">${esc(x.title)}</a>`).join(', ')}.
       Объедините их с этой — в каталоге будет одна карточка «${groupSize() + twins.length} шт.».
       <div class="actions" style="margin-top:8px"><button type="button" class="btn sm" id="mergeBtn">Объединить в группу</button></div></div>` : ''}
     <div class="steps" id="steps">${[['s1', '1. Основное'], ['s2', '2. Характеристики'], ['s3', '3. Фото'], ['s4', '4. Место'], ['s5', '5. Цены и условия'], ...(id ? [['s6', '6. Календарь']] : [])]
@@ -161,10 +182,10 @@ async function editor(app, o, id, query = {}) {
       <div class="form-error hidden" id="err"></div>
       <div class="panel actions" style="position:sticky;bottom:10px;z-index:5">
         <button class="btn dark" name="save">Сохранить</button>
-        ${id && ['DRAFT', 'REJECTED'].includes(e.status) ? '<button type="button" class="btn" id="submitBtn">Отправить на модерацию</button>' : ''}
+        ${id && !o.adminEdit && ['DRAFT', 'REJECTED'].includes(e.status) ? '<button type="button" class="btn" id="submitBtn">Отправить на модерацию</button>' : ''}
         ${id && e.status === 'PUBLISHED' ? '<button type="button" class="btn ghost" data-st="HIDDEN">Скрыть из каталога</button>' : ''}
         ${id && e.status === 'HIDDEN' && e.was_published ? '<button type="button" class="btn ghost" data-st="PUBLISHED">Вернуть в каталог</button>' : ''}
-        ${id ? '<button type="button" class="btn ghost" id="cloneBtn">Дублировать</button>' : ''}
+        ${id && !o.adminEdit ? '<button type="button" class="btn ghost" id="cloneBtn">Дублировать</button>' : ''}
         ${id && e.status !== 'ARCHIVED' ? '<button type="button" class="btn danger" data-st="ARCHIVED">В архив</button>' : ''}
       </div>
       </fieldset>
@@ -198,7 +219,7 @@ async function editor(app, o, id, query = {}) {
     if (rm) {
       const u = units.find((x) => x.id === rm.dataset.urm);
       if (!await confirmBox('Убрать машину из группы?', `Машина ${u?.reg || ''} уйдёт в архив и пропадёт из каталога. История её сделок сохранится. В группе останется ${units.length - 1} шт.`, 'Убрать', true)) return;
-      try { const lead = await rpc('remove_group_unit', { p_id: rm.dataset.urm }); toast('Машина убрана в архив'); lead && lead !== id ? go('#/fleet/' + lead) : route(); }
+      try { const lead = await rpc('remove_group_unit', { p_id: rm.dataset.urm }); toast('Машина убрана в архив'); lead && lead !== id ? go(fl(lead)) : route(); }
       catch (err) { toast(err.message, true); }
     }
   });
@@ -439,7 +460,7 @@ async function editor(app, o, id, query = {}) {
       : 'Карточка исчезнет из каталога и из списка. История сделок сохранится.', 'В архив', true)) return;
     const { error } = await sb.from('equipment').update({ status: st }).eq('id', id);
     if (error) return showErr(error.message);
-    toast('Готово'); st === 'ARCHIVED' ? go('#/fleet') : route();
+    toast('Готово'); st === 'ARCHIVED' ? go(o.adminEdit ? `#/company/${o.id}` : '#/fleet') : route();
   }));
   app.querySelector('#cloneBtn')?.addEventListener('click', (ev) => busy(ev.currentTarget, async () => {
     const p = payload(); p.title = p.title + ' (копия)';
