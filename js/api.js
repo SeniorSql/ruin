@@ -287,6 +287,10 @@ export function mskDate(add = 0) {
 }
 
 export const isAdmin = () => !!state.profile?.is_platform_admin;
+// Две почты (Этибар и Артур): вкладка «Пользователи» (SQL 36) и правка чужих карточек — техники и организаций (SQL 40, 06.12.2026).
+// Сервер проверяет сам (can_see_users / can_edit_all) — здесь только чтобы показать кнопки.
+const EDIT_ALL_EMAILS = ['etibarvtb@gmail.com', 'artur-geydarov@mail.ru'];
+export const canEditAll = () => isAdmin() && EDIT_ALL_EMAILS.includes((state.user?.email || '').toLowerCase());
 export const canManage = (org = state.org) => org && ['OWNER', 'ADMIN', 'MANAGER'].includes(org.role);
 export const isOwnerAdmin = (org = state.org) => org && ['OWNER', 'ADMIN'].includes(org.role);
 
