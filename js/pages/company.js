@@ -1,5 +1,5 @@
 // Публичная страница компании-исполнителя: реквизиты, проверка, рейтинг, отзывы, техника (Модуль 8, I1)
-import { sb, q, rpc } from '../api.js';
+import { sb, q, rpc, canEditAll, state } from '../api.js';
 import { esc, status, ORG_TYPE, date, dateTime, initials, emptyState, errorState, plural } from '../ui.js';
 import { EQ_SELECT, productCard, loadFavs, bindFavs } from '../cards.js';
 import { stars } from '../dealExtras.js';
@@ -15,11 +15,19 @@ export async function render(app, { id }) {
       rpc('public_org_stats', { p_org: id }), rpc('org_rating', { p_org: id, p_role: 'PROVIDER' }), loadFavs()
     ]);
   } catch (err) { app.innerHTML = errorState(err); return; }
+  // Администратор (две почты, SQL 40): вся техника компании, в том числе не опубликованная, — с кнопкой правки
+  const admin = canEditAll() && state.org?.id !== id;
+  const all = admin ? await q(sb.from('equipment').select('id,title,status,group_size').eq('org_id', id).eq('listed', true)
+    .neq('status', 'ARCHIVED').order('created_at', { ascending: false })).catch(() => []) : [];
   const n = rating?.n || 0;
   document.title = `${o.name} — аренда спецтехники | RUIN`;
   app.innerHTML = `
     <div class="crumbs"><a href="#/">RUIN</a> › <a href="#/catalog">Каталог</a> › <b>${esc(o.name)}</b></div>
     ${o.is_demo ? '<div class="banner warn"><b>Пример компании.</b>&nbsp;Демонстрационные данные.</div>' : ''}
+    ${admin ? `<div class="panel"><h2>Администратор</h2>
+      <div class="actions" style="margin-bottom:8px"><a class="btn ghost sm" href="#/admin?tab=all&s=${encodeURIComponent(o.inn || o.name)}">✎ Данные организации</a></div>
+      ${all.length ? all.map((e) => `<a class="row-item" href="#/fleet/${e.id}?admin=1"><div class="grow"><b>✎ ${esc(e.title)}</b>${e.group_size > 1 ? ` <span class="st qty">× ${e.group_size} шт.</span>` : ''}</div>${status('equipment', e.status)}</a>`).join('')
+        : '<p class="muted small" style="margin:0">Техники нет.</p>'}</div>` : ''}
     <div class="cols">
       <div>
         <div class="panel"><div class="provider-box"><span class="sa" style="width:56px;height:56px;font-size:18px">${esc(initials(o.name))}</span>
