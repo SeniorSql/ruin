@@ -106,7 +106,8 @@ async function editor(app, o, id, query = {}) {
   app.innerHTML = `
     <div class="crumbs">${o.adminEdit ? `<a href="#/admin?tab=all">Админка</a> › <a href="#/company/${o.id}">${esc(o.name)}</a>` : '<a href="#/fleet">Моя техника</a>'} › <b>${id ? esc(e.title) : 'Новая карточка'}</b></div>
     ${o.adminEdit ? `<div class="banner warn" style="display:block"><b>Вы правите карточку организации «${esc(o.name)}» как администратор.</b>
-      Изменения сохранятся сразу, без повторной модерации. Владелец получит уведомление, правка запишется в журнал.</div>` : ''}
+      Изменения сохранятся сразу, без повторной модерации. Владелец получит уведомление, правка запишется в журнал.
+      Обязательные поля можно оставить пустыми.</div>` : ''}
     <div class="page-head"><div><h1>${id ? esc(e.title) : 'Новая техника'}</h1>${id ? `<div style="margin-top:6px">${status('equipment', e.status)}</div>` : ''}</div>
       ${id && e.status === 'PUBLISHED' ? `<a class="btn ghost" href="#/item/${id}">Открыть в каталоге</a>` : ''}</div>
     ${e.moderation_comment && ['REJECTED', 'HIDDEN'].includes(e.status) ? `<div class="banner err">Комментарий модератора: ${esc(e.moderation_comment)}</div>` : ''}
@@ -118,7 +119,7 @@ async function editor(app, o, id, query = {}) {
     <div class="steps" id="steps">${[['s1', '1. Основное'], ['s2', '2. Характеристики'], ['s3', '3. Фото'], ['s4', '4. Место'], ['s5', '5. Цены и условия'], ...(id ? [['s6', '6. Календарь']] : [])]
       .map(([k, t]) => `<button type="button" data-go="${k}"><i></i>${t}</button>`).join('')}
       <span class="steps-legend small muted"><i class="ok"></i>заполнено <i class="todo"></i>нужно заполнить <i></i>необязательно</span></div>
-    <form id="ef">
+    <form id="ef"${o.adminEdit ? ' novalidate' : ''}>
       <fieldset ${editable ? '' : 'disabled'} style="border:0;padding:0;margin:0">
       <div class="panel" id="s1"><h2>1. Основное</h2>
         <label class="f"><span>Категория <i>*</i></span><select class="inp" name="category_id" required><option value="">Выберите</option>
@@ -408,20 +409,24 @@ async function editor(app, o, id, query = {}) {
     const seen = new Set();
     for (const [i, u] of units.entries()) {
       const row = unitsEl.querySelectorAll('.unit-row')[i];
-      if (!u.reg.trim()) { row?.querySelector('[data-k=reg]').focus(); throw new Error(`Укажите госномер машины ${i + 1} (раздел «1. Основное»)`); }
+      // Администратор в чужой карточке (SQL 41): пустые госномер и год допустимы, неверные значения — нет
+      if (!u.reg.trim() && !o.adminEdit) { row?.querySelector('[data-k=reg]').focus(); throw new Error(`Укажите госномер машины ${i + 1} (раздел «1. Основное»)`); }
       const y = Number(u.year);
-      if (!y || y < 1950 || y > YEAR_MAX) { row?.querySelector('[data-k=year]').focus(); throw new Error(`Укажите год выпуска машины ${i + 1}: от 1950 до ${YEAR_MAX}`); }
+      if ((String(u.year ?? '').trim() || !o.adminEdit) && (!y || y < 1950 || y > YEAR_MAX)) { row?.querySelector('[data-k=year]').focus(); throw new Error(`Укажите год выпуска машины ${i + 1}: от 1950 до ${YEAR_MAX}`); }
+      if (!u.reg.trim()) continue;
       if (seen.has(norm(u.reg))) { row?.querySelector('[data-k=reg]').focus(); throw new Error(`Госномер ${u.reg} указан дважды`); }
       seen.add(norm(u.reg));
     }
   };
-  const unitsPayload = (leadId) => units.map((u, i) => ({ id: i === 0 ? leadId : u.id, reg: u.reg.trim(), year: Number(u.year) }));
+  const unitsPayload = (leadId) => units.map((u, i) => ({ id: i === 0 ? leadId : u.id, reg: u.reg.trim(), year: String(u.year ?? '').trim() ? Number(u.year) : null }));
   async function save() {
     checkUnits();
     const p = payload();
-    if (!p.with_operator && !p.without_operator) throw new Error('Выберите формат аренды: с оператором и/или без');
-    // 12.11.2026 (Этибар): цена обязательна, «Договорная» убрана. То же проверяет база (SQL 32).
-    if (!(p.price_minor > 0)) {
+    // Администратор в чужой карточке: пустую категорию не сохраняем (в базе она обязательна) — остаётся прежняя
+    if (o.adminEdit && !p.category_id) delete p.category_id;
+    if (!o.adminEdit && !p.with_operator && !p.without_operator) throw new Error('Выберите формат аренды: с оператором и/или без');
+    // 12.11.2026 (Этибар): цена обязательна, «Договорная» убрана. То же проверяет база (SQL 32). Администратору — нет (SQL 41).
+    if (!o.adminEdit && !(p.price_minor > 0)) {
       f.price.focus();
       throw new Error('Укажите ставку в разделе «5. Цены и условия» — цена обязательна');
     }
