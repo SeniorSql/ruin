@@ -1,6 +1,7 @@
 // Подключение к Supabase и состояние пользователя (кто вошёл, от имени какой организации действует)
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 import { t } from './i18n.js';
+
+const { createClient } = window.supabase;
 
 const cfg = window.RUIN_CONFIG || {};
 export const configured = cfg.SUPABASE_URL && !cfg.SUPABASE_URL.includes('YOUR-PROJECT');
