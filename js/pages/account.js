@@ -173,12 +173,13 @@ async function messengers(box) {
         : `<button class="btn sm" data-link="${k}">Подключить</button>`}</div>`;
   };
   const admin = isAdmin();
+  const supportedMail = mailAllowed(state.user.email);
   const emailOn = state.profile?.email_notify !== false;
   box.innerHTML = `${head}
     <p class="small muted" style="margin-top:-6px">Новые брони, сообщения, сроки документов и ТО — сразу в телефон или на почту.</p>
     ${row('MAX')}
-    <div class="msgr-row"><div class="grow"><b>Email</b><div class="small muted">${emailOn ? 'на ' + esc(state.user.email) : 'выключен'} · приходит, если не подключён мессенджер</div></div>
-      <button class="btn ghost sm" data-email type="button">${emailOn ? 'Выключить' : 'Включить'}</button></div>
+    <div class="msgr-row"><div class="grow"><b>Email</b><div class="small muted">${!supportedMail ? 'Письма на этот домен недоступны. Вход по паролю сохранён. Для кодов подключите MAX.' : (emailOn ? 'на ' + esc(state.user.email) : 'выключен') + ' · приходит, если не подключён мессенджер'}</div></div>
+      <button class="btn ghost sm" data-email type="button" ${supportedMail ? "" : "disabled"}>${emailOn ? 'Выключить' : 'Включить'}</button></div>
     ${['MAX'].filter(mine).map((k) => `<button class="linkish small" data-unlink="${k}" type="button">Отвязать ${MSGR[k].name}</button>`).join(' ')}
     ${admin ? `<div class="divider"></div><div class="small muted">После смены токена настройте бота MAX. Проверка почты отправит письмо и при успешной отправке включит коды по email.</div>
       <div class="actions" style="margin-top:6px">${['MAX'].map((k) => `<button class="btn ghost sm" data-setup="${k}">Настроить ${MSGR[k].name}${bots[k] ? ' (' + MSGR[k].at + esc(bots[k]) + ')' : ''}</button>`).join('')}
@@ -354,4 +355,9 @@ function editOrg(o, c) {
       } catch (err) { const el = f.querySelector('.form-error'); el.textContent = err.message; el.classList.remove('hidden'); }
     });
   };
+}
+
+const mailDomains = new Set('mail.ru bk.ru inbox.ru list.ru internet.ru yandex.ru ya.ru rambler.ru ro.ru autorambler.ru myrambler.ru lenta.ru ru-in.ru'.split(' '));
+function mailAllowed(address) {
+  return typeof address === 'string' && /^[a-zA-Z0-9_+.%=-]+@[a-zA-Z0-9.-]+$/.test(address) && mailDomains.has(address.toLowerCase().split('@')[1]);
 }

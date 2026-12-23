@@ -4,6 +4,10 @@ import { esc, toast, busy } from '../ui.js';
 import { go, refreshShell } from '../app.js';
 import { t } from '../i18n.js';
 
+const mailDomains = new Set('mail.ru bk.ru inbox.ru list.ru internet.ru yandex.ru ya.ru rambler.ru ro.ru autorambler.ru myrambler.ru lenta.ru ru-in.ru'.split(' '));
+function mailAllowed(address) {
+  return typeof address === 'string' && /^[a-zA-Z0-9_+.%=-]+@[a-zA-Z0-9.-]+$/.test(address) && mailDomains.has(address.toLowerCase().split('@')[1]);
+}
 const base = () => location.origin + location.pathname;
 
 export async function render(app, _p, query, pattern) {
@@ -51,7 +55,7 @@ function register(app, next) {
     <form id="f">
       <div class="form-error hidden"></div>
       <label class="f"><span>${t('Как вас зовут', 'Your name')} <i>*</i></span><input class="inp" name="name" required maxlength="100" autocomplete="name"></label>
-      <label class="f"><span>Email <i>*</i></span><input class="inp" type="email" name="email" required autocomplete="email"></label>
+      <label class="f"><span>Email <i>*</i></span><input class="inp" type="email" name="email" required autocomplete="email"><div class="hint">${t('Для писем используйте Яндекс Почту (yandex.ru, ya.ru), Mail.ru (mail.ru, bk.ru, inbox.ru, list.ru, internet.ru) или Рамблер (rambler.ru).','Use yandex.ru, ya.ru, mail.ru, bk.ru, inbox.ru, list.ru, internet.ru or rambler.ru.')}</div></label>
       <label class="f"><span>${t('Телефон', 'Phone')}</span><input class="inp" type="tel" name="phone" placeholder="+7 (999) 123-45-67" autocomplete="tel"></label>
       <label class="f"><span>${t('Пароль', 'Password')} <i>*</i></span><input class="inp" type="password" name="password" required minlength="10" autocomplete="new-password">
         <div class="hint">${t('Минимум 10 символов. Лучше фраза из нескольких слов.', 'At least 10 characters. A phrase of several words works best.')}</div></label>
@@ -64,6 +68,7 @@ function register(app, next) {
   app.querySelector('#f').onsubmit = (e) => {
     e.preventDefault();
     const f = e.target;
+    if (!mailAllowed(f.email.value.trim())) return showErr(f, t('Этот почтовый сервис пока не поддерживается. Выберите адрес из списка выше.', 'Choose a supported email provider.'));
     if (f.password.value.length < 10) return showErr(f, t('Пароль должен быть не короче 10 символов', 'The password must be at least 10 characters'));
     busy(f.querySelector('button'), async () => {
       const { data, error } = await sb.auth.signUp({
@@ -85,12 +90,13 @@ function register(app, next) {
 function forgot(app) {
   app.innerHTML = shell(t('Восстановление доступа', 'Reset access'), t('Пришлём ссылку для смены пароля.', 'We will send you a password reset link.'), `
     <form id="f"><div class="form-error hidden"></div>
-      <label class="f"><span>Email</span><input class="inp" type="email" name="email" required></label>
+      <label class="f"><span>Email</span><input class="inp" type="email" name="email" required><div class="hint">${t('Для писем используйте Яндекс Почту (yandex.ru, ya.ru), Mail.ru (mail.ru, bk.ru, inbox.ru, list.ru, internet.ru) или Рамблер (rambler.ru).','Use yandex.ru, ya.ru, mail.ru, bk.ru, inbox.ru, list.ru, internet.ru or rambler.ru.')}</div></label>
       <button class="btn wide">${t('Отправить ссылку', 'Send link')}</button></form>
     <p class="small muted" style="margin-top:14px"><a href="#/login">${t('Вернуться ко входу', 'Back to log in')}</a></p>`);
   app.querySelector('#f').onsubmit = (e) => {
     e.preventDefault();
     const f = e.target;
+    if (!mailAllowed(f.email.value.trim())) return showErr(f, t('На этот домен письма не отправляются. Если вы уже зарегистрированы, войдите по паролю или обратитесь в поддержку info@ru-in.ru. Не присылайте пароли или коды.', 'Email to this domain is unavailable. Sign in with your password or contact info@ru-in.ru. Never share passwords or codes.'));
     busy(f.querySelector('button'), async () => {
       const { error } = await sb.auth.resetPasswordForEmail(f.email.value.trim(), { redirectTo: base() });
       if (error && /rate limit/i.test(error.message)) return showErr(f, humanError(error));
