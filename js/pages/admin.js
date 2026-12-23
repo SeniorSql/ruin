@@ -40,7 +40,6 @@ const canSeeUsers = canEditAll;   // те же две почты (api.js)
 const ORG_SHORT = { PERSON: 'Частное лицо', SOLE_PROP: 'ИП', LEGAL: 'Юрлицо', SELF_EMPLOYED: 'Самозанятый' };
 const VER = { DRAFT: ['', 'не на проверке'], PENDING_REVIEW: ['warn', 'на проверке'], VERIFIED: ['ok', 'проверена'],
   REQUIRES_UPDATE: ['warn', 'нужны правки'], REJECTED: ['err', 'отклонена'], SUSPENDED: ['err', 'заблокирована'] };
-const MSGR = { TG: 'Telegram', MAX: 'MAX' };
 
 function regChart(days, width) {
   const W = Math.max(280, Math.round(width || 640)), H = 90, pad = 18;
@@ -83,7 +82,7 @@ async function users(box, query) {
       ${kpi('Всего пользователей', s.total)}${kpi('Новых за 7 дней', s.new7, `за 30 дней — ${s.new30 || 0}`)}
       ${kpi('Заходили за 7 дней', s.active7)}${kpi('Подтвердили почту', s.confirmed)}
       ${kpi('Создали организацию', s.with_org, 'ИП, ООО, самозанятый')}${kpi('Заказчики / исполнители', `${s.customers || 0} / ${s.providers || 0}`)}
-      ${kpi('Подключили мессенджер', s.messengers, 'Telegram или MAX')}</div>
+      </div>
     <div class="panel"><h2>Регистрации за 30 дней</h2><div id="uchart"></div></div>
     <div class="panel"><form class="filters" id="uf"><input class="inp" name="s" type="search" placeholder="Имя, почта, телефон, организация" value="${esc(query.s || '')}">
         <button class="btn dark">Найти</button>${query.s ? `<a class="btn ghost" href="#/admin${qs({ tab: 'users', sort })}">Сбросить</a>` : ''}</form>
@@ -93,7 +92,7 @@ async function users(box, query) {
         ${list.map((u) => `<tr><td><b>${esc(u.name || 'Без имени')}</b>${u.is_admin ? ' <span class="st warn">админ</span>' : ''}
             <div class="small"><a href="mailto:${esc(u.email)}">${esc(u.email)}</a>${u.confirmed ? '' : ' <span class="st err">почта не подтверждена</span>'}</div>
             ${u.phone ? `<div class="small"><a href="tel:${esc(u.phone.replace(/[^\d+]/g, ''))}">${esc(u.phone)}</a></div>` : ''}
-            ${(u.messengers || []).length ? `<div class="small muted">Уведомления: ${u.messengers.map((m) => MSGR[m] || m).join(', ')}</div>` : ''}</td>
+            ${u.messengers?.includes("MAX") ? '<div class="small muted">Уведомления: MAX</div>' : ''}</td>
           <td data-l="Регистрация">${short(u.created_at)}</td>
           <td data-l="Последний вход">${when(u.last_sign_in_at)}</td>
           <td data-l="Организации">${(u.orgs || []).length ? u.orgs.map(orgLine).join('') : '<span class="muted">нет</span>'}</td>

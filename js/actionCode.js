@@ -1,4 +1,4 @@
-// Код подтверждения важного действия: приходит в Telegram / MAX, если мессенджер подключён
+// Коды подтверждения через MAX или почту.
 import { sb, rpc } from './api.js';
 import { modal, toast, busy } from './ui.js';
 
@@ -10,19 +10,19 @@ async function sendCode(purpose) {
   const { data, error } = await sb.functions.invoke('tg-bot', { body: { action: 'code', purpose } });
   let msg = data?.error;
   if (error) { try { msg = (await error.context.json()).error; } catch { msg = error.message; } }
-  if (msg) throw new Error(msg);
+  if (msg || error || !data?.ok) throw new Error(msg || 'Не удалось отправить код');
+  return data?.via?.includes('MAX') ? 'в MAX' : 'на почту';
 }
 
-// Выполнить действие fn(code). Если мессенджер не подключён — код не нужен, fn(null).
+// Обязательность кода определяет сервер.
 export async function withActionCode(purpose, fn) {
-  let need = false;
-  try { need = await rpc('needs_action_code', {}); } catch { need = false; }
+  const need = await rpc('needs_action_code', {});
   if (!need) return fn(null);
-  await sendCode(purpose);
+  const destination = await sendCode(purpose);
   return new Promise((resolve, reject) => {
     let done = false;
     const m = modal(`<h2>Код подтверждения</h2>
-      <p class="muted" style="margin-top:-4px">Для ${LABEL[purpose] || 'этого действия'} мы отправили код в ваш Telegram / MAX.</p>
+      <p class="muted" style="margin-top:-4px">Для ${LABEL[purpose] || 'этого действия'} мы отправили код ${destination}.</p>
       <form id="acf"><div class="form-error hidden"></div>
         <label class="f"><span>Код из сообщения</span><input class="inp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\\d{6}" required autofocus></label>
         <div class="actions"><button class="btn" type="submit">Подтвердить</button><button class="btn ghost" type="button" id="acResend">Отправить ещё раз</button></div>
@@ -43,7 +43,7 @@ export async function withActionCode(purpose, fn) {
       });
     };
     m.el.querySelector('#acResend').onclick = (e) => busy(e.currentTarget, async () => {
-      try { await sendCode(purpose); toast('Новый код отправлен'); } catch (err) { toast(err.message, true); }
+      try { const via = await sendCode(purpose); toast('Новый код отправлен ' + via); } catch (err) { toast(err.message, true); }
     });
   });
 }

@@ -60,7 +60,7 @@ export async function render(app, _p, query = {}) {
           <div class="divider"></div>
           <div class="actions"><button class="btn ghost sm" id="outAll">Выйти на всех устройствах</button><button class="btn danger sm" id="out">Выйти</button></div>
         </div>
-        <div class="panel" id="msgr"><h2>Уведомления в мессенджерах</h2><div class="skeleton" style="height:60px"></div></div>
+        <div class="panel" id="msgr"><h2>Уведомления</h2><div class="skeleton" style="height:60px"></div></div>
       </aside>
     </div>`;
 
@@ -150,16 +150,16 @@ export async function render(app, _p, query = {}) {
   app.querySelector('#out').onclick = async () => { if (!await signOutSafe('local')) return; await loadMe(); refreshShell(); go('#/'); };
 }
 
-// Уведомления в Telegram / MAX: привязка через одноразовый код и бота
-const MSGR = { TG: { name: 'Telegram', key: 'public.tg_bot', at: '@', link: (bot, code) => `https://t.me/${bot}?start=${code}` },
+// Сервисные уведомления через MAX и почту
+const MSGR = {
   MAX: { name: 'MAX', key: 'public.max_bot', at: '', link: (bot, code) => `https://max.ru/${bot}?start=${code}` } };
 async function messengers(box) {
   const head = '<h2>Уведомления</h2>';
   let ch, bots;
   try {
-    ch = await q(sb.from('notify_channels').select('channel,username,enabled,linked_at').eq('user_id', state.user.id));
-    const s = await q(sb.from('app_settings').select('key,value').in('key', ['public.tg_bot', 'public.max_bot']));
-    bots = { TG: s.find((x) => x.key === 'public.tg_bot')?.value || '', MAX: s.find((x) => x.key === 'public.max_bot')?.value || '' };
+    ch = await q(sb.from('notify_channels').select('channel,username,enabled,linked_at').eq('channel', 'MAX').eq('user_id', state.user.id));
+    const s = await q(sb.from('app_settings').select('key,value').in('key', ['public.max_bot']));
+    bots = { MAX: s.find((x) => x.key === 'public.max_bot')?.value || '' };
   } catch {
     box.innerHTML = head + '<p class="small muted" style="margin:0">Заработают после настройки на стороне сайта.</p>';
     return;
@@ -169,34 +169,21 @@ async function messengers(box) {
     const c = mine(k), bot = bots[k], m = MSGR[k];
     return `<div class="msgr-row"><div class="grow"><b>${m.name}</b><div class="small muted">${c ? (c.enabled ? 'подключён' : 'выключен') + (c.username ? ' · @' + esc(c.username) : '') : bot ? 'не подключён' : 'бот ещё не настроен'}</div></div>
       ${c ? `${c.enabled ? `<button class="btn ghost sm" data-test="${k}">Проверить</button>` : ''}<button class="btn ghost sm" data-toggle="${k}">${c.enabled ? 'Выключить' : 'Включить'}</button>`
-        : !bot ? '' : k === 'TG'
-          ? `<button class="btn sm" data-tg1 type="button">Подключить в один клик</button>`
-          : `<button class="btn sm" data-link="${k}">Подключить</button>`}</div>
-      ${!c && bot && k === 'TG' ? `<div class="small muted" style="margin:-4px 0 8px">Откроется окно Telegram — нажмите «Разрешить». Искать бота не нужно. <button class="linkish small" data-link="TG" type="button">Или через бота</button></div>` : ''}`;
+        : !bot ? ''
+        : `<button class="btn sm" data-link="${k}">Подключить</button>`}</div>`;
   };
   const admin = isAdmin();
   const emailOn = state.profile?.email_notify !== false;
   box.innerHTML = `${head}
     <p class="small muted" style="margin-top:-6px">Новые брони, сообщения, сроки документов и ТО — сразу в телефон или на почту.</p>
-    ${row('TG')}${row('MAX')}
+    ${row('MAX')}
     <div class="msgr-row"><div class="grow"><b>Email</b><div class="small muted">${emailOn ? 'на ' + esc(state.user.email) : 'выключен'} · приходит, если не подключён мессенджер</div></div>
       <button class="btn ghost sm" data-email type="button">${emailOn ? 'Выключить' : 'Включить'}</button></div>
-    ${['TG', 'MAX'].filter(mine).map((k) => `<button class="linkish small" data-unlink="${k}" type="button">Отвязать ${MSGR[k].name}</button>`).join(' ')}
-    ${admin ? `<div class="divider"></div><div class="small muted">Админ площадки: после смены токена бота нажмите, чтобы подключить бота к сайту. «Почта» и «Коды по номеру» — проверочная отправка, после неё включаются коды подтверждения на почту / в Telegram по номеру телефона.</div>
-      <div class="actions" style="margin-top:6px">${['TG', 'MAX'].map((k) => `<button class="btn ghost sm" data-setup="${k}">Настроить ${MSGR[k].name}${bots[k] ? ' (' + MSGR[k].at + esc(bots[k]) + ')' : ''}</button>`).join('')}
-        <button class="btn ghost sm" data-setup="EMAIL">Почта: проверить и включить</button><button class="btn ghost sm" data-setup="GATEWAY">Коды по номеру: проверить и включить</button></div>` : ''}`;
+    ${['MAX'].filter(mine).map((k) => `<button class="linkish small" data-unlink="${k}" type="button">Отвязать ${MSGR[k].name}</button>`).join(' ')}
+    ${admin ? `<div class="divider"></div><div class="small muted">После смены токена настройте бота MAX. Проверка почты отправит письмо и при успешной отправке включит коды по email.</div>
+      <div class="actions" style="margin-top:6px">${['MAX'].map((k) => `<button class="btn ghost sm" data-setup="${k}">Настроить ${MSGR[k].name}${bots[k] ? ' (' + MSGR[k].at + esc(bots[k]) + ')' : ''}</button>`).join('')}
+    <button class="btn ghost sm" data-setup="EMAIL">Почта: проверить и включить</button></div>` : ''}`;
 
-  // Telegram в один клик: заранее загружаем окно Telegram, чтобы браузер не заблокировал его
-  const tg1 = box.querySelector('[data-tg1]');
-  if (tg1) {
-    import('../tglogin.js').then((m) => m.prepareTelegram()).catch(() => {});
-    tg1.addEventListener('click', async () => {
-      try {
-        const m = await import('../tglogin.js');
-        if (await m.connectTelegram()) { toast('Telegram подключён — уведомления будут приходить туда'); messengers(box); }
-      } catch (err) { toast(err.message, true); }
-    });
-  }
   box.querySelector('[data-email]').addEventListener('click', (e) => busy(e.currentTarget, async () => {
     try { await rpc('set_email_notify', { p_on: !emailOn }); state.profile.email_notify = !emailOn; toast(emailOn ? 'Письма с уведомлениями выключены' : 'Письма с уведомлениями включены'); messengers(box); }
     catch (err) { toast(err.message, true); }
@@ -239,7 +226,7 @@ async function messengers(box) {
     let msg = data?.error;
     if (error) { try { msg = (await error.context.json()).error; } catch { msg = error.message; } }
     if (msg || !data?.ok) return toast(msg || data?.description || 'Не получилось', true);
-    toast(k === 'EMAIL' ? `Письмо отправлено с ${data.bot} — коды на почту включены` : k === 'GATEWAY' ? 'Код отправлен в Telegram по номеру — коды по номеру включены' : `Бот ${MSGR[k].at}${data.bot} подключён к сайту`);
+    toast(k === 'EMAIL' ? 'Коды на почту включены' : 'Бот MAX подключён к сайту');
     messengers(box);
   })));
 }
@@ -268,7 +255,7 @@ function orgCard(o, c = {}) {
 }
 
 // Удаление организации: владелец или админ площадки. Сначала показываем, что произойдёт,
-// просим ввести название, затем код из Telegram / MAX. Возвращает true, если удалили или закрыли.
+// просим ввести название, затем код из MAX или почты. Возвращает true, если удалили или закрыли.
 export async function deleteOrgFlow(orgId) {
   let p;
   try { p = await rpc('org_delete_preview', { p_org: orgId }); } catch (err) { toast(err.message, true); return false; }
@@ -359,7 +346,7 @@ function editOrg(o, c) {
             <li>текущие сделки, карточки техники и история останутся.</li></ul>Поставите галочку обратно — техника сама вернётся в каталог.`, 'Выключить');
           if (!ok) return;
         }
-        // Смена названия, ИНН или ОГРН — важное действие: подтверждаем кодом из мессенджера
+        // Смена названия, ИНН или ОГРН — важное действие: подтверждаем кодом из MAX или письма
         const reqChanged = !person && (f.name.value.trim() !== (o.name || '') || f.inn.value.trim() !== (o.inn || '') || f.ogrn.value.trim() !== (o.ogrn || ''));
         if (reqChanged) await withActionCode('org_requisites', (code) => rpc('update_organization', { ...args, p_code: code }));
         else await rpc('update_organization', args);

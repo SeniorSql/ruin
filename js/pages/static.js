@@ -26,9 +26,9 @@ const PAGES = {
   privacy: `<h1>Политика обработки персональных данных</h1>${DRAFT}
     <h2>1. Оператор</h2><p>${OP}. Email для обращений: <a href="mailto:${MAIL}">${MAIL}</a>.</p>
     <h2>2. Какие данные мы обрабатываем</h2><p>Имя, email, телефон; данные организаций и ИП (наименование, ИНН, ОГРН/ОГРНИП, город, контактное лицо); сведения о технике, заказах и сделках; переписку в чатах сделок; адреса объектов; технические данные входа (дата и время, сведения о браузере).</p>
-    <h2>3. Зачем</h2><p>Регистрация и вход; работа каталога, биржи заказов и сделок; связь сторон сделки; уведомления (в том числе в Telegram и MAX — по желанию пользователя); проверка организаций; разбор жалоб и обращений; выполнение требований закона.</p>
+    <h2>3. Зачем</h2><p>Регистрация и вход; работа каталога, биржи заказов и сделок; связь сторон сделки; уведомления (в том числе в MAX — по желанию пользователя); проверка организаций; разбор жалоб и обращений; выполнение требований закона.</p>
     <h2>4. Основания</h2><p>Согласие пользователя (<a href="#/consent">Согласие на обработку персональных данных</a>), договор с пользователем (<a href="#/terms">Пользовательское соглашение</a>), исполнение обязанностей по закону.</p>
-    <h2>5. Кто видит ваши данные</h2><p>Контакты и точный адрес объекта видит только контрагент по подтверждённой сделке. Оператор получает доступ к данным только для проверки организаций, модерации и разбора обращений. В Telegram и MAX уведомления отправляются без имён и контактов.</p>
+    <h2>5. Кто видит ваши данные</h2><p>Контакты и точный адрес объекта видит только контрагент по подтверждённой сделке. Оператор получает доступ к данным только для проверки организаций, модерации и разбора обращений. Telegram используется только для публикации новостей RUIN.</p>
     <h2>6. Где хранятся данные</h2><p>Все персональные данные пользователей (база данных, фотографии, файлы) хранятся и обрабатываются на сервере, расположенном на территории Российской Федерации (хостинг-провайдер AdminVPS), в соответствии с ч. 5 ст. 18 Федерального закона № 152-ФЗ. Трансграничная передача персональных данных не осуществляется.</p>
     <h2>7. Сроки</h2><p>Данные хранятся, пока действует аккаунт, и удаляются в течение 30 дней после отзыва согласия или удаления аккаунта. Сведения о сделках и документы хранятся в сроки, установленные законом (в том числе 5 лет для первичных документов).</p>
     <h2>8. Защита</h2><p>Доступ к данным разграничен по ролям; соединение защищено (HTTPS); пароли хранятся только в виде хеша; важные действия подтверждаются кодом.</p>
@@ -69,9 +69,9 @@ const PAGES_EN = {
   privacy: `<h1>Personal data processing policy</h1>${NOTE_EN}${DRAFT_EN}
     <h2>1. Operator</h2><p>${OP_EN}. Email for requests: <a href="mailto:${MAIL}">${MAIL}</a>.</p>
     <h2>2. What data we process</h2><p>Name, email, phone; details of organisations and sole proprietors (name, INN, OGRN/OGRNIP, city, contact person); information about machinery, orders and deals; messages in deal chats; site addresses; technical login data (date and time, browser information).</p>
-    <h2>3. Why</h2><p>Registration and login; running the catalogue, order exchange and deals; communication between deal parties; notifications (including Telegram and MAX — at the user's choice); verification of organisations; handling complaints and requests; compliance with the law.</p>
+    <h2>3. Why</h2><p>Registration and login; running the catalogue, order exchange and deals; communication between deal parties; notifications (including MAX — at the user's choice); verification of organisations; handling complaints and requests; compliance with the law.</p>
     <h2>4. Legal grounds</h2><p>The user's consent (<a href="#/consent">Personal data consent</a>), the agreement with the user (<a href="#/terms">Terms of use</a>), and legal obligations.</p>
-    <h2>5. Who sees your data</h2><p>Contacts and the exact site address are visible only to the counterparty of a confirmed deal. The operator accesses data only to verify organisations, moderate and handle requests. Telegram and MAX notifications are sent without names or contacts.</p>
+    <h2>5. Who sees your data</h2><p>Contacts and the exact site address are visible only to the counterparty of a confirmed deal. The operator accesses data only to verify organisations, moderate and handle requests. Telegram is used only for RUIN news.</p>
     <h2>6. Where data is stored</h2><p>All users' personal data (database, photos, files) is stored and processed on a server located in the Russian Federation (hosting provider AdminVPS), in accordance with Part 5 of Article 18 of Federal Law 152-FZ. Personal data is not transferred across borders.</p>
     <h2>7. Retention</h2><p>Data is kept while the account exists and deleted within 30 days after consent is withdrawn or the account is deleted. Deal records and documents are kept for the periods required by law (including 5 years for primary documents).</p>
     <h2>8. Protection</h2><p>Access to data is role-based; connections are encrypted (HTTPS); passwords are stored only as hashes; important actions are confirmed with a code.</p>
@@ -206,7 +206,7 @@ async function aboutPage(app) {
     ${card('hand', 'Без посредников', 'Договариваетесь и платите напрямую. Контакты открываются после подтверждения сделки.')}
     ${card('cal', 'Бронь онлайн', 'Свободные даты видны в карточке техники — бронь без лишних звонков.')}
     ${card('doc', 'Документы в сделке', 'Форма договора, путевые листы ЭСМ, заявка и акт выполненных работ.')}
-    ${card('bell', 'Уведомления', 'О новых заказах и бронях — в Telegram, MAX или на почту.')}
+    ${card('bell', 'Уведомления', 'О новых заказах и бронях — в MAX или на почту.')}
     ${card('map', 'Вся Россия', 'Основа — Петербург и Ленобласть, но техника может поехать в любой город.')}
   </div>
 
