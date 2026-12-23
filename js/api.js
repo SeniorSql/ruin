@@ -88,17 +88,26 @@ export async function loadMe() {
   const { data: { session } } = await sb.auth.getSession();
   state.user = session?.user || null;
   state.profile = null; state.orgs = []; state.org = null;
+  state.counters = {};
+  state.needConsent = false;
+  state.consentUnavailable = Boolean(state.user);
   if (!state.user) return;
+  const uid = state.user.id;
+  try {
+    const {data, error} = await sb.from('user_consents').select('doc').eq('user_id', uid)
+      .eq('version', CONSENT_VERSION).in('doc', ['pd_consent', 'terms']);
+    if (uid !== state.user?.id || error || !Array.isArray(data)) return;
+    const docs = new Set(data.map(row => row.doc));
+    state.needConsent = !docs.has('pd_consent') || !docs.has('terms');
+    state.consentUnavailable = false;
+    if (state.needConsent) return;
+  } catch { return; }
   const [profile, members] = await Promise.all([
     q(sb.from('profiles').select('*').eq('id', state.user.id).maybeSingle()),
     q(sb.from('organization_members').select('role,status,organizations(*)').eq('user_id', state.user.id).eq('status', 'ACTIVE'))
   ]);
+  if (uid !== state.user?.id) return;
   state.profile = profile;
-  // Принял ли пользователь текущую редакцию согласия на обработку ПДн (если таблицы ещё нет — не спрашиваем)
-  try {
-    const { data: c, error: ce } = await sb.from('user_consents').select('id').eq('user_id', state.user.id).eq('doc', 'pd_consent').eq('version', CONSENT_VERSION).limit(1);
-    state.needConsent = !ce && !c?.length;
-  } catch { state.needConsent = false; }
   state.orgs = (members || []).map((m) => ({ ...m.organizations, role: m.role }))
     .sort((a, b) => (a.type === 'PERSON') - (b.type === 'PERSON') || a.created_at.localeCompare(b.created_at));
   // Есть ли у организации сделки/техника в роли исполнителя или заказчика — даже если галочку роли потом сняли.

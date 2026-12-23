@@ -495,6 +495,19 @@ export async function route() {
     go('#/login?next=' + encodeURIComponent(location.hash));
     return;
   }
+  if (!PUBLIC.has(m.mod) && (state.consentUnavailable || state.needConsent)) {
+    const failed = state.consentUnavailable;
+    app.innerHTML = `<div class="panel"><p>${failed
+      ? t('Не удалось проверить согласие. Попробуйте ещё раз.', 'Unable to check your consent. Please retry.')
+      : t('Для работы в личном кабинете ознакомьтесь с документами.', 'Review the documents to use your account.')}</p>
+      <div class="actions"><button class="btn" data-review>${failed ? t('Повторить', 'Retry') : t('Открыть документы', 'Review documents')}</button>
+      <button class="btn ghost" data-leave>${t('Выйти', 'Log out')}</button>
+      <a href="#/privacy">${t('Политика обработки данных', 'Privacy policy')}</a></div></div>${FOOTER}`;
+    app.querySelector('[data-review]').onclick = () => failed ? location.reload() : askConsent();
+    app.querySelector('[data-leave]').onclick = async () => { if (await signOutSafe()) location.reload(); };
+    if (!failed) askConsent();
+    return;
+  }
   app.innerHTML = '<div class="skeleton" style="height:320px"></div>';
   // Главная — полный заголовок для поисковиков (как в index.html), остальные страницы — короткий
   document.title = m.mod === 'home' ? t('Аренда спецтехники в Санкт-Петербурге и Ленинградской области — экскаваторы, автокраны, манипуляторы | RUIN', 'Construction machinery rental in St Petersburg and across Russia | RUIN')
@@ -505,7 +518,6 @@ export async function route() {
     // Страница для поисковиков (/arenda/…, /tehnika/…): оставляем её заголовок, пока пользователь не ушёл в другой раздел
     if (SEO_TITLE && !location.hash) document.title = SEO_TITLE;
     if (!app.querySelector('.foot')) app.insertAdjacentHTML('beforeend', FOOTER);
-    if (m.mod !== 'static') askConsent();
     trackView(m.mod);
   } catch (err) {
     console.error(err);
@@ -519,6 +531,7 @@ let consentOpen = false;
 function askConsent() {
   if (!state.user || !state.needConsent || consentOpen) return;
   consentOpen = true;
+  const owner = state.user.id;
   const m = modal(t(`<h2>Обновили документы</h2>
     <p>Мы оформили отдельное <a href="#/consent" target="_blank">согласие на обработку персональных данных</a>, обновили <a href="#/privacy" target="_blank">политику</a> и <a href="#/terms" target="_blank">пользовательское соглашение</a>. Чтобы продолжить работу, подтвердите согласие.</p>
     <form id="cf"><label class="check"><input type="checkbox" name="pd" required><span>Даю согласие на обработку персональных данных</span></label>
@@ -533,9 +546,25 @@ function askConsent() {
   m.el.querySelector('[data-out]').onclick = async () => { if (!await signOutSafe()) return; m.close(); await loadMe(); refreshShell(); go('#/'); };
   m.el.querySelector('#cf').onsubmit = async (e) => {
     e.preventDefault();
-    const { error } = await sb.rpc('accept_consents', { p_version: CONSENT_VERSION });
-    if (error) return toast(error.message, true);
-    state.needConsent = false; m.close(); toast(t('Спасибо, согласие сохранено', 'Thank you, consent saved'));
+    const form = e.currentTarget;
+    if (!form.checkValidity() || form.dataset.pending) return;
+    form.dataset.pending = '1';
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session || session.user.id !== owner || state.user?.id !== owner) {
+        m.close(); location.reload(); return;
+      }
+      const { error } = await sb.rpc('accept_consents', { p_version: CONSENT_VERSION });
+      if (error) throw error;
+    } catch {
+      return toast(t('Не удалось сохранить подтверждение. Повторите попытку.', 'Could not save your confirmation. Please retry.'), true);
+    } finally { delete form.dataset.pending; }
+    m.close();
+    await loadMe();
+    if (state.needConsent || state.consentUnavailable || !state.user) return route();
+    await refreshCounters();
+    await route();
+    toast(t('Спасибо, согласие сохранено', 'Thank you, consent saved'));
   };
 }
 
