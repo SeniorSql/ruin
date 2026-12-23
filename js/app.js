@@ -124,9 +124,25 @@ export const go = (hash) => { location.hash = hash; };
 // Выбор хранится в браузере и пишется в журнал cookie_consents (SQL 29). Показать снова — «Настройки cookie» в подвале.
 // С 12.11.2026 (v=83) Метрика подключена: счётчик 114217588 (аккаунт Этибара), Вебвизор ВЫКЛЮЧЕН (он записывает ввод в формы — ПДн).
 const ANALYTICS_ON = true;
-const COOKIE_KEY = 'ruin.cookieConsent', COOKIE_VER = 3;
+const COOKIE_KEY = 'ruin.cookieConsent', COOKIE_VER = 4;
 export function cookieChoice() { try { return JSON.parse(localStorage.getItem(COOKIE_KEY) || 'null'); } catch { return null; } }
-export const analyticsAllowed = () => ANALYTICS_ON && cookieChoice()?.analytics === true;
+export function analyticsAllowed() {
+  const consent = cookieChoice();
+  return ANALYTICS_ON && consent?.v === COOKIE_VER && consent.analytics === true;
+}
+// Only public, anonymous page groups. Never send account paths or free-form identifiers.
+function analyticsPage() {
+  if (state.user || !analyticsAllowed() || (location.hash && location.pathname !== '/') || location.search && !/^\?(?:utm_source=(?:vk|telegram|dzen|yandex|google))$/.test(location.search)) return '';
+  const hash = location.hash;
+  if (!hash || hash === '#/') {
+    if (location.pathname === '/') return '/';
+    if (/^\/(arenda|tehnika|sdat-spetstehniku-v-arendu)\//.test(location.pathname)) return '/' + location.pathname.split('/')[1] + '/';
+    return '';
+  }
+  if (/^#\/(catalog|about|help|sdat|privacy|terms|consent)$/.test(hash)) return '/' + hash.slice(2);
+  if (/^#\/(item|company)\/[0-9a-f-]{36}$/i.test(hash)) return '/' + hash.split('/')[1];
+  return '';
+}
 
 // ---------- Яндекс Метрика — только после «Принять» ----------
 // Код счётчика без inline-скрипта (его блокирует CSP): очередь ym создаём здесь, tag.js грузим с mc.yandex.ru.
@@ -134,26 +150,30 @@ export const analyticsAllowed = () => ANALYTICS_ON && cookieChoice()?.analytics 
 const YM_ID = 114217588;
 let ymOn = false;
 function startMetrika() {
-  if (ymOn || !analyticsAllowed()) return;
+  if (ymOn || !analyticsPage()) return;
   ymOn = true;
   window.ym = window.ym || function (...a) { (window.ym.a = window.ym.a || []).push(a); };
   window.ym.l = Date.now();
   const s = document.createElement('script');
   s.async = true; s.src = 'https://mc.yandex.ru/metrika/tag.js';
   if (!document.querySelector('script[src="https://mc.yandex.ru/metrika/tag.js"]')) document.head.appendChild(s);
-  window.ym(YM_ID, 'init', { clickmap: true, trackLinks: true, accurateTrackBounce: true, webvisor: false, defer: true });
+  window.ym(YM_ID, 'init', { clickmap: false, trackLinks: false, accurateTrackBounce: false, webvisor: false, defer: true });
   ymHit();
 }
 function ymHit() {
-  if (!ymOn || !analyticsAllowed()) return;
-  try { window.ym(YM_ID, 'hit', location.origin + visitPath(), { title: document.title, referer: document.referrer ? new URL(document.referrer).origin : '' }); } catch {}
+  const path = analyticsPage();
+  if (!ymOn || !path) return;
+  try { window.ym(YM_ID, 'hit', location.origin + path, { title: 'RUIN', referer: '' }); } catch {}
 }
 function syncAnalytics() {
-  if (analyticsAllowed()) {
+  if (!analyticsAllowed()) {
+    try { sessionStorage.removeItem('ruin.sid'); sessionStorage.removeItem('ruin.src'); } catch {}
+  }
+  if (analyticsPage()) {
     startMetrika();
   } else if (ymOn) {
     ymOn = false;
-    window.ym(YM_ID, 'destruct');
+    try { window.ym(YM_ID, 'destruct'); } catch {}
   }
 }
 window.addEventListener('ruin:cookie', syncAnalytics);
@@ -168,10 +188,10 @@ const BOT_RE = /bot\b|bot\/|crawl|spider|slurp|headless|lighthouse|yandex(?:metr
 function visitSource() {
   try {
     const saved = sessionStorage.getItem('ruin.src');
-    if (saved) return saved;
+    if (['direct','dzen','yandex','google','telegram','vk','other','max','whatsapp','mail.ru','bing','2gis'].includes(saved)) return saved;
     const utm = new URLSearchParams(location.search).get('utm_source');
     let src = 'direct';
-    if (utm) src = utm.toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 30) || 'direct';
+    if (utm) src = ['vk','telegram','dzen','yandex','google'].includes(utm) ? utm : 'other';
     else if (document.referrer) {
       const h = new URL(document.referrer).hostname.replace(/^www\./, '');
       if (h === location.hostname.replace(/^www\./, '')) src = 'direct';
@@ -185,42 +205,39 @@ function visitSource() {
       else if (/(^|\.)mail\.ru$/.test(h)) src = 'mail.ru';
       else if (/(^|\.)bing\.com$/.test(h)) src = 'bing';
       else if (/(^|\.)2gis\.(ru|com)$/.test(h)) src = '2gis';
-      else src = 'site:' + h.slice(0, 34);
+      else src = 'other';
     }
     sessionStorage.setItem('ruin.src', src);
     return src;
   } catch { return 'direct'; }
 }
-function visitPath(mod) {
-  // Страницы для поисковиков (/arenda/…/) — по адресу; разделы сайта (#/…) — без параметров, номера и коды заменяем на «*»
-  if (location.pathname !== '/' && !location.hash) return location.pathname.slice(0, 120);
-  if (location.hash && !location.hash.startsWith('#/')) return '/';
-  const p = (location.hash.split('?')[0] || '#/').replace(/\/[0-9a-f-]{8,}(?=\/|$)/gi, '/*').replace(/\/\d+(?=\/|$)/g, '/*');
-  return p.slice(0, 120) || '#/' + (mod || '');
-}
 function trackView(mod) {
   try {
-    if (!analyticsAllowed() || !configured || navigator.webdriver || BOT_RE.test(navigator.userAgent)) return;
+    const path = analyticsPage();
+    if (!path || !configured || navigator.webdriver || BOT_RE.test(navigator.userAgent)) return;
     if (state.profile?.is_platform_admin) { localStorage.setItem('ruin.noStats', '1'); return; }
     if (localStorage.getItem('ruin.noStats') === '1') return;
     let sid = sessionStorage.getItem('ruin.sid');
     if (!sid) { sid = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/-/g, '').slice(0, 24); sessionStorage.setItem('ruin.sid', sid); }
     const mobile = matchMedia('(max-width: 760px)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
     const app = /RUIN-App/.test(navigator.userAgent);
-    sb.rpc('track_visit', { p_sid: sid, p_path: visitPath(mod), p_source: app && visitSource() === 'direct' ? 'app' : visitSource(), p_mobile: mobile, p_app: app }).then(() => {}, () => {});
+    sb.rpc('track_visit', { p_sid: sid, p_path: path, p_source: app && visitSource() === 'direct' ? 'app' : visitSource(), p_mobile: mobile, p_app: app }).then(() => {}, () => {});
   } catch {}
 }
-window.addEventListener('hashchange', () => setTimeout(ymHit, 300));
+window.addEventListener('hashchange', () => {
+  const wasOn = ymOn;
+  syncAnalytics();
+  if (wasOn && ymOn) ymHit();
+});
 function showCookieBar(force = false) {
   const ch = cookieChoice();
-  // Кто уже ответил на прошлую версию (v=79), того не спрашиваем снова — смысл тот же: аналитики нет
-  if (!force && ch && (ch.v === COOKIE_VER || (!ANALYTICS_ON && ch.v === 1))) return;
+  if (!force && ch?.v === COOKIE_VER && typeof ch.analytics === 'boolean') return;
   document.getElementById('cookieBar')?.remove();
   const bar = document.createElement('div');
   bar.id = 'cookieBar'; bar.className = 'cookie-bar'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', t('Уведомление о cookie', 'Cookie notice'));
   const COOKIE_IC = '<svg class="cookie-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.5A9 9 0 1 1 11.5 3a3.5 3.5 0 0 0 4.5 4.5 3.5 3.5 0 0 0 5 5Z"/><circle cx="8.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="12" cy="15.5" r=".8" fill="currentColor"/><circle cx="15.5" cy="12.5" r=".8" fill="currentColor"/></svg>';
   bar.innerHTML = `${COOKIE_IC}<span class="cookie-text">${ANALYTICS_ON
-      ? t('Используем cookie для входа и настроек, а с вашего согласия — для статистики посещений.', 'We use cookies for login and settings and, with your consent, for visit statistics.')
+      ? t('Cookie нужны для входа и настроек. Разрешить RUIN и Яндекс Метрике собирать статистику открытых страниц?', 'Cookies support sign-in and preferences. Allow RUIN and Yandex Metrica to measure visits to public pages?')
       : t('Используем cookie для входа и настроек.', 'We use cookies for login and settings.')}
       <a href="#/privacy">${t('Подробнее', 'Learn more')}</a></span>
     <span class="cookie-actions">${ANALYTICS_ON ? `<button type="button" class="btn ghost sm" data-ck="0">${t('Только необходимые', 'Necessary only')}</button>` : ''}
@@ -419,6 +436,7 @@ function renderSide(active) {
 }
 
 export function refreshShell() {
+  if (state.user && ymOn) syncAnalytics();
   const { path, query } = parseHash();
   const m = match(path);
   const top = path.split('/')[0];
@@ -476,6 +494,7 @@ export async function route() {
     }, 2500);
     return;
   }
+  syncAnalytics();
   const { path, query } = parseHash();
   const m = match(path);
   const app = document.getElementById('app');
@@ -533,7 +552,7 @@ function askConsent() {
   consentOpen = true;
   const owner = state.user.id;
   const m = modal(t(`<h2>Обновили документы</h2>
-    <p>Мы оформили отдельное <a href="#/consent" target="_blank">согласие на обработку персональных данных</a>, обновили <a href="#/privacy" target="_blank">политику</a> и <a href="#/terms" target="_blank">пользовательское соглашение</a>. Чтобы продолжить работу, подтвердите согласие.</p>
+    <p>Просмотрите отдельное <a href="#/consent" target="_blank">согласие на обработку персональных данных</a>, <a href="#/privacy" target="_blank">политику</a> и <a href="#/terms" target="_blank">пользовательское соглашение</a>. Чтобы продолжить работу, подтвердите согласие.</p>
     <form id="cf"><label class="check"><input type="checkbox" name="pd" required><span>Даю согласие на обработку персональных данных</span></label>
       <label class="check"><input type="checkbox" name="terms" required><span>Принимаю пользовательское соглашение</span></label>
       <div class="actions"><button class="btn">Подтвердить</button><button class="btn ghost" type="button" data-out>Выйти из аккаунта</button></div></form>`,
@@ -707,7 +726,7 @@ async function boot() {
   });
   await route();
   showCookieBar();
-  startMetrika(); // только если посетитель раньше нажал «Принять»
+  syncAnalytics();
   maybeShowOnboarding();
 }
 boot();
