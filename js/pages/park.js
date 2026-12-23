@@ -5,8 +5,8 @@ import { route } from '../app.js';
 
 const TABS = [['overview', 'Обзор'], ['docs', 'Документы'], ['service', 'ТО и ремонты'], ['expenses', 'Расходы'], ['profit', 'Доходность'], ['operators', 'Машинисты']];
 const DOC_KIND = { PSM: 'ПСМ / ПТС', STS: 'Свидетельство о регистрации', OSAGO: 'ОСАГО', INSPECTION: 'Техосмотр', GTN: 'Регистрация в Гостехнадзоре',
-  LEASING: 'Договор лизинга', PERMIT: 'Удостоверение машиниста', MEDICAL: 'Медсправка', OTHER: 'Другое' };
-const OP_DOCS = ['PERMIT', 'MEDICAL', 'OTHER'];
+  LEASING: 'Договор лизинга', PERMIT: 'Удостоверение машиниста', OTHER: 'Другое' };
+const OP_DOCS = ['PERMIT', 'OTHER'];
 const EXP_CAT = { FUEL: 'Топливо', PARTS: 'Запчасти и расходники', INSURANCE: 'Страхование', SALARY: 'Зарплата машиниста', LEASING: 'Лизинг и кредит',
   TAX: 'Налоги и сборы', TRANSPORT: 'Перевозка техники', OTHER: 'Прочее' };
 const SVC_KIND = { TO: 'ТО', REPAIR: 'Ремонт' };
@@ -213,7 +213,7 @@ export async function render(app, _p, query) {
 
   // Документы
   const docForm = (d = {}) => {
-    const m = modal(`<h2>${d.id ? 'Документ' : 'Новый документ'}</h2><form id="df"><div class="form-error hidden"></div>
+    const m = modal(`<h2>${d.id ? 'Документ' : 'Новый документ'}</h2><form id="df"><p class="small">Не добавляйте медицинские документы и сведения о здоровье.</p><div class="form-error hidden"></div>
       <label class="f"><span>Чей документ</span><select class="inp" name="owner" required>
         <optgroup label="Техника">${eq.map((e) => `<option value="e:${e.id}" ${d.equipment_id === e.id ? 'selected' : ''}>${esc(e.title)}</option>`).join('')}</optgroup>
         ${ops.length ? `<optgroup label="Машинисты">${ops.map((x) => `<option value="o:${x.id}" ${d.operator_id === x.id ? 'selected' : ''}>${esc(x.full_name)}</option>`).join('')}</optgroup>` : ''}</select></label>
@@ -226,7 +226,7 @@ export async function render(app, _p, query) {
       const [t, id] = String(fd.get('owner')).split(':');
       const row = { org_id: o.id, equipment_id: t === 'e' ? id : null, operator_id: t === 'o' ? id : null, kind: fd.get('kind'),
         number: nz(fd.get('number')?.trim()), valid_until: nz(fd.get('until')), note: nz(fd.get('note')?.trim()) };
-      if (t === 'o' && !OP_DOCS.includes(row.kind)) throw new Error('Для машиниста выберите удостоверение, медсправку или «Другое»');
+      if (t === 'o' && !OP_DOCS.includes(row.kind)) throw new Error('Для машиниста выберите удостоверение или «Другое»');
       ok(d.id ? await sb.from('fleet_docs').update(row).eq('id', d.id) : await sb.from('fleet_docs').insert(row));
     });
     if (d.id) del(m, '#del', 'fleet_docs', d.id);
@@ -279,7 +279,7 @@ export async function render(app, _p, query) {
 
   // Машинисты
   const opForm = (x = {}) => {
-    const m = modal(`<h2>${x.id ? 'Машинист' : 'Новый машинист'}</h2><form id="of"><div class="form-error hidden"></div>
+    const m = modal(`<h2>${x.id ? 'Машинист' : 'Новый машинист'}</h2><form id="of"><p class="small">Вносите данные машиниста только при наличии законного основания. Не указывайте сведения о здоровье.</p><div class="form-error hidden"></div>
       <label class="f"><span>ФИО</span><input class="inp" name="name" required maxlength="120" value="${esc(x.full_name || '')}"></label>
       <label class="f"><span>Телефон</span><input class="inp" name="phone" type="tel" maxlength="40" value="${esc(x.phone || '')}"></label>
       <div class="grid2"><label class="f"><span>Удостоверение тракториста-машиниста, №</span><input class="inp" name="lic" maxlength="60" value="${esc(x.license_no || '')}"></label>

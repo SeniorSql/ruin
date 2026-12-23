@@ -86,10 +86,10 @@ export async function render(app, { id }) {
 
         <div class="panel"><h2>${t('Исполнитель', 'Provider')}</h2>
           <div class="provider-box"><span class="sa">${esc(initials(org.name))}</span>
-            <div><b>${e.is_demo ? esc(org.name) : `<a href="#/company/${org.id}">${esc(org.name)}</a>`}</b><div class="small">${status('org', org.verification_status)}
+            <div><b>${!org.id ? t('Исполнитель', 'Provider') : e.is_demo ? esc(org.name) : `<a href="#/company/${org.id}">${esc(org.name)}</a>`}</b><div class="small">${org.id ? status('org', org.verification_status) : ''}
               <span class="muted"> · ${t('завершено сделок', 'completed deals')}: ${stats.completed ?? 0} · ${t('на RUIN с', 'on RUIN since')} ${date(stats.since)}</span></div>
               <div class="small" style="margin-top:4px">${rating?.rating ? `<span class="rating">★ ${rating.rating}</span> <span class="muted">· ${rating.n} ${t('отзывов', 'reviews')}</span>` : rating?.n ? `<span class="muted">${t('Мало оценок для рейтинга', 'Not enough ratings yet')}</span>` : `<span class="muted">${t('Нет оценок — новичок на платформе', 'No ratings — new on the platform')}</span>`}</div></div></div>
-          <p class="small muted" style="margin:12px 0 0">${t('Контакты исполнителя откроются после подтверждения сделки.', 'Provider contacts become visible once the deal is confirmed.')}${e.is_demo ? '' : ` <a href="#/company/${org.id}">${t('Все предложения и отзывы компании →', 'All company offers and reviews →')}</a>`}</p>
+          <p class="small muted" style="margin:12px 0 0">${t('Контакты исполнителя откроются после подтверждения сделки.', 'Provider contacts become visible once the deal is confirmed.')}${!org.id || e.is_demo ? '' : ` <a href="#/company/${org.id}">${t('Все предложения и отзывы компании →', 'All company offers and reviews →')}</a>`}</p>
         </div>
       </div>
 

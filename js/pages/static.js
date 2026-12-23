@@ -9,7 +9,7 @@ const DRAFT = '<div class="banner warn"><b>Черновик.</b>&nbsp;Текст
 const OP = 'Индивидуальный предприниматель Исмаилов Этибар Худавердиевич (ИНН 771572170870, ОГРНИП 326774600325074), адрес: г. Москва, Алтуфьевское шоссе, д. 26А, кв. 72';
 const MAIL = 'info@ru-in.ru';
 const EDITION = '<p class="small muted">Редакция от 11.11.2026</p>';
-const EDITION_PRIVACY = '<p class="small muted">Редакция от 12.11.2026 (раздел 10: файлы cookie и Яндекс Метрика)</p>';
+const EDITION_PRIVACY = '<p class="small muted">Редакция от 24.12.2026</p>';
 const EDITION_TERMS = '<p class="small muted">Редакция от 14.11.2026 (п. 7: показ карточек техники в каналах RUIN)</p>';
 
 const PAGES = {
@@ -25,11 +25,11 @@ const PAGES = {
     <h2>8. Контакты платформы</h2><p>${OP}. Email: <a href="mailto:${MAIL}">${MAIL}</a>.</p>${EDITION_TERMS}`,
   privacy: `<h1>Политика обработки персональных данных</h1>${DRAFT}
     <h2>1. Оператор</h2><p>${OP}. Email для обращений: <a href="mailto:${MAIL}">${MAIL}</a>.</p>
-    <h2>2. Какие данные мы обрабатываем</h2><p>Имя, email, телефон; данные организаций и ИП (наименование, ИНН, ОГРН/ОГРНИП, город, контактное лицо); сведения о технике, заказах и сделках; переписку в чатах сделок; адреса объектов; технические данные входа (дата и время, сведения о браузере).</p>
+    <h2>2. Какие данные мы обрабатываем</h2><p>Имя, email, телефон; данные организаций и ИП (наименование, ИНН, ОГРН/ОГРНИП, город, контактное лицо); сведения о технике, заказах и сделках; переписку в чатах сделок; адреса объектов; технические данные входа (дата и время, сведения о браузере).</p><p>В разделе «Учёт парка» организация может указать ФИО и телефон машиниста, номер и срок действия удостоверения, назначенную технику и примечание для учёта персонала и сроков документов. Вносить данные другого человека можно только при наличии законного основания. Не указывайте сведения о здоровье и медицинские документы.</p>
     <h2>3. Зачем</h2><p>Регистрация и вход; работа каталога, биржи заказов и сделок; связь сторон сделки; уведомления (в том числе в MAX — по желанию пользователя); проверка организаций; разбор жалоб и обращений; выполнение требований закона.</p>
     <h2>4. Основания</h2><p>Согласие пользователя (<a href="#/consent">Согласие на обработку персональных данных</a>), договор с пользователем (<a href="#/terms">Пользовательское соглашение</a>), исполнение обязанностей по закону.</p>
     <h2>5. Кто видит ваши данные</h2><p>Контакты и точный адрес объекта видит только контрагент по подтверждённой сделке. Оператор получает доступ к данным только для проверки организаций, модерации и разбора обращений. Telegram используется только для публикации новостей RUIN.</p>
-    <h2>6. Где хранятся данные</h2><p>Все персональные данные пользователей (база данных, фотографии, файлы) хранятся и обрабатываются на сервере, расположенном на территории Российской Федерации (хостинг-провайдер AdminVPS), в соответствии с ч. 5 ст. 18 Федерального закона № 152-ФЗ. Трансграничная передача персональных данных не осуществляется.</p>
+    <h2>6. Где хранятся данные</h2><p>Основная база данных, фотографии и файлы пользователей хранятся на сервере, расположенном на территории Российской Федерации (хостинг-провайдер AdminVPS), в соответствии с ч. 5 ст. 18 Федерального закона № 152-ФЗ. Для доставки писем через Timeweb адрес и содержание письма передаются почтовому сервису получателя. При использовании иностранной почты возможна обработка за пределами России. Сервисные уведомления по электронной почте можно отключить в настройках профиля. Это не отключает письма для входа и подтверждения действий.</p>
     <h2>7. Сроки</h2><p>Данные хранятся, пока действует аккаунт, и удаляются в течение 30 дней после отзыва согласия или удаления аккаунта. Сведения о сделках и документы хранятся в сроки, установленные законом (в том числе 5 лет для первичных документов).</p>
     <h2>8. Защита</h2><p>Доступ к данным разграничен по ролям; соединение защищено (HTTPS); пароли хранятся только в виде хеша; важные действия подтверждаются кодом.</p>
     <h2>9. Ваши права</h2><p>Вы можете узнать, какие данные мы обрабатываем, исправить их, отозвать согласие или удалить аккаунт, написав на <a href="mailto:${MAIL}">${MAIL}</a>. Ответим в течение 10 рабочих дней.</p>
@@ -54,7 +54,7 @@ const OP_EN = 'Sole proprietor Etibar Khudaverdiyevich Ismailov (INN 77157217087
 const DRAFT_EN = '<div class="banner warn"><b>Draft.</b>&nbsp;This text is a working basis and must be reviewed and approved by a lawyer before the service opens to everyone.</div>';
 const NOTE_EN = '<div class="banner info">English translation for information only. In case of any discrepancy, the Russian version prevails.</div>';
 const EDITION_EN = '<p class="small muted">Version of 11 November 2026</p>';
-const EDITION_PRIVACY_EN = '<p class="small muted">Version of 12 November 2026 (section 10: cookies and Yandex Metrica)</p>';
+const EDITION_PRIVACY_EN = '<p class="small muted">Version of 24 December 2026</p>';
 
 const PAGES_EN = {
   terms: `<h1>Terms of use</h1>${NOTE_EN}${DRAFT_EN}
@@ -68,11 +68,11 @@ const PAGES_EN = {
     <h2>8. Platform contacts</h2><p>${OP_EN}. Email: <a href="mailto:${MAIL}">${MAIL}</a>.</p>${EDITION_EN}`,
   privacy: `<h1>Personal data processing policy</h1>${NOTE_EN}${DRAFT_EN}
     <h2>1. Operator</h2><p>${OP_EN}. Email for requests: <a href="mailto:${MAIL}">${MAIL}</a>.</p>
-    <h2>2. What data we process</h2><p>Name, email, phone; details of organisations and sole proprietors (name, INN, OGRN/OGRNIP, city, contact person); information about machinery, orders and deals; messages in deal chats; site addresses; technical login data (date and time, browser information).</p>
+    <h2>2. What data we process</h2><p>Name, email, phone; details of organisations and sole proprietors (name, INN, OGRN/OGRNIP, city, contact person); information about machinery, orders and deals; messages in deal chats; site addresses; technical login data (date and time, browser information).</p><p>For fleet management and document tracking, organisations may enter an operator’s name, phone number, licence number and expiry date, equipment assignment and notes. A lawful basis is needed to enter another person’s data. Do not include medical records or health information.</p>
     <h2>3. Why</h2><p>Registration and login; running the catalogue, order exchange and deals; communication between deal parties; notifications (including MAX — at the user's choice); verification of organisations; handling complaints and requests; compliance with the law.</p>
     <h2>4. Legal grounds</h2><p>The user's consent (<a href="#/consent">Personal data consent</a>), the agreement with the user (<a href="#/terms">Terms of use</a>), and legal obligations.</p>
     <h2>5. Who sees your data</h2><p>Contacts and the exact site address are visible only to the counterparty of a confirmed deal. The operator accesses data only to verify organisations, moderate and handle requests. Telegram is used only for RUIN news.</p>
-    <h2>6. Where data is stored</h2><p>All users' personal data (database, photos, files) is stored and processed on a server located in the Russian Federation (hosting provider AdminVPS), in accordance with Part 5 of Article 18 of Federal Law 152-FZ. Personal data is not transferred across borders.</p>
+    <h2>6. Where data is stored</h2><p>The main database, photos and files are stored on a server located in the Russian Federation (hosting provider AdminVPS), in accordance with Part 5 of Article 18 of Federal Law 152-FZ. For email delivery through Timeweb, the address and message are passed to the recipient’s email provider. Foreign providers may process data outside Russia. Turning off email notifications in your profile does not disable sign-in and confirmation emails.</p>
     <h2>7. Retention</h2><p>Data is kept while the account exists and deleted within 30 days after consent is withdrawn or the account is deleted. Deal records and documents are kept for the periods required by law (including 5 years for primary documents).</p>
     <h2>8. Protection</h2><p>Access to data is role-based; connections are encrypted (HTTPS); passwords are stored only as hashes; important actions are confirmed with a code.</p>
     <h2>9. Your rights</h2><p>You can find out what data we process, correct it, withdraw your consent or delete your account by writing to <a href="mailto:${MAIL}">${MAIL}</a>. We reply within 10 business days.</p>
