@@ -124,11 +124,13 @@ export const go = (hash) => { location.hash = hash; };
 // Выбор хранится в браузере и пишется в журнал cookie_consents (SQL 29). Показать снова — «Настройки cookie» в подвале.
 // С 12.11.2026 (v=83) Метрика подключена: счётчик 114217588 (аккаунт Этибара), Вебвизор ВЫКЛЮЧЕН (он записывает ввод в формы — ПДн).
 const ANALYTICS_ON = true;
-const COOKIE_KEY = 'ruin.cookieConsent', COOKIE_VER = 4;
+const COOKIE_KEY = 'ruin.cookieConsent', COOKIE_VER = 5;
+let localAnalyticsBlock = false;
+let choiceRevision = 0;
 export function cookieChoice() { try { return JSON.parse(localStorage.getItem(COOKIE_KEY) || 'null'); } catch { return null; } }
 export function analyticsAllowed() {
   const consent = cookieChoice();
-  return ANALYTICS_ON && consent?.v === COOKIE_VER && consent.analytics === true;
+  return ANALYTICS_ON && !localAnalyticsBlock && consent?.v === COOKIE_VER && consent.analytics === true;
 }
 // Only public, anonymous page groups. Never send account paths or free-form identifiers.
 function analyticsPage() {
@@ -146,7 +148,7 @@ function analyticsPage() {
 
 // ---------- Яндекс Метрика — только после «Принять» ----------
 // Код счётчика без inline-скрипта (его блокирует CSP): очередь ym создаём здесь, tag.js грузим с mc.yandex.ru.
-// Сайт одностраничный (адреса #/…), поэтому каждый переход отправляем как просмотр страницы (hit).
+// Для разрешённых открытых страниц отправляем только группу страницы.
 const YM_ID = 114217588;
 let ymOn = false;
 function startMetrika() {
@@ -178,7 +180,11 @@ function syncAnalytics() {
 }
 window.addEventListener('ruin:cookie', syncAnalytics);
 window.addEventListener('storage', event => {
-  if (event.key === COOKIE_KEY || event.key === null) syncAnalytics();
+  if (event.key === COOKIE_KEY || event.key === null) {
+    choiceRevision++;
+    localAnalyticsBlock = cookieChoice()?.analytics !== true;
+    syncAnalytics();
+  }
 });
 
 // ---------- свой счётчик посещений (SQL 35, v=96) — для вкладки «Посещаемость» в админке ----------
@@ -242,14 +248,53 @@ function showCookieBar(force = false) {
       <a href="#/privacy">${t('Подробнее', 'Learn more')}</a></span>
     <span class="cookie-actions">${ANALYTICS_ON ? `<button type="button" class="btn ghost sm" data-ck="0">${t('Только необходимые', 'Necessary only')}</button>` : ''}
       <button type="button" class="btn sm" data-ck="${ANALYTICS_ON ? 1 : 0}">${ANALYTICS_ON ? t('Принять', 'Accept') : t('Понятно', 'Got it')}</button></span>`;
-  bar.addEventListener('click', (e) => {
+  bar.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-ck]');
-    if (!b) return;
+    if (!b || b.disabled) return;
+    const ticket = ++choiceRevision;
     const v = { v: COOKIE_VER, analytics: b.dataset.ck === '1', at: new Date().toISOString() };
-    try { localStorage.setItem(COOKIE_KEY, JSON.stringify(v)); } catch {}
-    if (configured) sb.from('cookie_consents').insert({ analytics: v.analytics, version: COOKIE_VER }).then(() => {}, () => {});
+    localAnalyticsBlock = true;
+    syncAnalytics();
+    const keepOff = () => {
+      try {
+        localStorage.setItem(COOKIE_KEY, JSON.stringify({ ...v, analytics: false }));
+        return cookieChoice()?.analytics === false;
+      } catch {
+        try { localStorage.removeItem(COOKIE_KEY); } catch {}
+        return false;
+      }
+    };
+    const record = async () => {
+      if (!configured) return false;
+      try {
+        const { error } = await sb.from('cookie_consents').insert({ analytics: v.analytics, version: COOKIE_VER });
+        return !error;
+      } catch { return false; }
+    };
+    if (!v.analytics) {
+      const saved = keepOff();
+      bar.remove();
+      void record();
+      if (!saved) toast(t('Статистика отключена в этой вкладке. Браузер не сохранил выбор. Очистите данные сайта перед повторным входом.', 'Analytics is off in this tab. Your browser could not save the choice. Clear site data before returning.'), true);
+      return;
+    }
+    b.disabled = true;
+    const recorded = await record();
+    if (ticket !== choiceRevision || !bar.isConnected) { b.disabled = false; return; }
+    let saved = false;
+    if (recorded) {
+      try {
+        localStorage.setItem(COOKIE_KEY, JSON.stringify(v));
+        saved = cookieChoice()?.at === v.at && cookieChoice()?.analytics === true;
+      } catch {}
+    }
+    if (!saved) {
+      keepOff();
+      toast(t('Не удалось сохранить выбор. Статистика отключена.', 'Could not save choice. Analytics remains off.'), true);
+    }
+    localAnalyticsBlock = !saved;
     bar.remove();
-    window.dispatchEvent(new CustomEvent('ruin:cookie', { detail: v }));
+    syncAnalytics();
   });
   document.body.appendChild(bar);
 }
