@@ -1,5 +1,5 @@
 // Админка: проверка организаций, модерация техники, жалобы (Модуль 12, SCR-ADM)
-import { sb, q, rpc, isAdmin, canEditAll, state, refreshCounters, loadMe } from '../api.js';
+import { sb, q, rpc, isAdmin, canEditAll, canSeeUsers, state, refreshCounters, loadMe } from '../api.js';
 import { esc, status, toast, askReason, emptyState, errorState, dateTime, ORG_TYPE, photoOf, priceText, qs, money, mskToday, plural, modal, busy } from '../ui.js';
 import { route, refreshShell } from '../app.js';
 import { manualMask } from '../photoMask.js';
@@ -35,8 +35,7 @@ export async function render(app, _p, query) {
   } catch (err) { box.innerHTML = errorState(err); }
 }
 
-// ---------- Пользователи (SQL 36, 20.11.2026): только для двух почт; сервер проверяет сам (can_see_users) ----------
-const canSeeUsers = canEditAll;   // те же две почты (api.js)
+// ---------- Пользователи (SQL 36, 20.11.2026): по серверному разрешению; сервер проверяет сам (can_see_users) ----------
 const ORG_SHORT = { PERSON: 'Частное лицо', SOLE_PROP: 'ИП', LEGAL: 'Юрлицо', SELF_EMPLOYED: 'Самозанятый' };
 const VER = { DRAFT: ['', 'не на проверке'], PENDING_REVIEW: ['warn', 'на проверке'], VERIFIED: ['ok', 'проверена'],
   REQUIRES_UPDATE: ['warn', 'нужны правки'], REJECTED: ['err', 'отклонена'], SUSPENDED: ['err', 'заблокирована'] };
@@ -58,7 +57,7 @@ function regChart(days, width) {
 }
 
 async function users(box, query) {
-  if (!canSeeUsers()) { box.innerHTML = emptyState('Нет доступа', 'Этот раздел открыт только двум администраторам.'); return; }
+  if (!canSeeUsers()) { box.innerHTML = emptyState('Нет доступа', 'Для просмотра пользователей требуется отдельное разрешение.'); return; }
   const d = await rpc('admin_users');
   const s = d.summary || {};
   const sort = query.sort || 'new', text = (query.s || '').trim().toLowerCase();

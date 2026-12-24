@@ -87,7 +87,7 @@ export async function signOutSafe(scope = 'local') {
 export async function loadMe() {
   const { data: { session } } = await sb.auth.getSession();
   state.user = session?.user || null;
-  state.profile = null; state.orgs = []; state.org = null;
+  state.profile = null; state.fullAccess = null; state.orgs = []; state.org = null;
   state.counters = {};
   state.needConsent = false;
   state.consentUnavailable = Boolean(state.user);
@@ -107,6 +107,18 @@ export async function loadMe() {
     q(sb.from('organization_members').select('role,status,organizations(*)').eq('user_id', state.user.id).eq('status', 'ACTIVE'))
   ]);
   if (uid !== state.user?.id) return;
+  // Privileged UI follows the same server checks as the protected actions.
+  // A failed lookup must never inherit another account's permissions.
+  let fullAccess = null;
+  if (profile?.is_platform_admin === true && profile.id === uid) {
+    try {
+      const [users, edit] = await Promise.all([sb.rpc('can_see_users'), sb.rpc('can_edit_all')]);
+      if (uid !== state.user?.id) return;
+      fullAccess = { uid, users: !users.error && users.data === true, edit: !edit.error && edit.data === true };
+    } catch { /* fail closed, standard account features remain available */ }
+    if (uid !== state.user?.id) return;
+  }
+  state.fullAccess = fullAccess;
   state.profile = profile;
   state.orgs = (members || []).map((m) => ({ ...m.organizations, role: m.role }))
     .sort((a, b) => (a.type === 'PERSON') - (b.type === 'PERSON') || a.created_at.localeCompare(b.created_at));
@@ -291,11 +303,10 @@ export function mskDate(add = 0) {
   return new Date(Date.now() + add * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Moscow' });
 }
 
-export const isAdmin = () => !!state.profile?.is_platform_admin;
-// Две почты (Этибар и Артур): вкладка «Пользователи» (SQL 36) и правка чужих карточек — техники и организаций (SQL 40, 06.12.2026).
-// Сервер проверяет сам (can_see_users / can_edit_all) — здесь только чтобы показать кнопки.
-const EDIT_ALL_EMAILS = ['etibarvtb@gmail.com', 'artur-geydarov@mail.ru'];
-export const canEditAll = () => isAdmin() && EDIT_ALL_EMAILS.includes((state.user?.email || '').toLowerCase());
+export const isAdmin = () => !!state.user?.id && state.profile?.id === state.user.id && state.profile.is_platform_admin === true;
+const hasGrant = key => isAdmin() && state.fullAccess?.uid === state.user.id && state.fullAccess[key] === true;
+export const canEditAll = () => hasGrant('edit');
+export const canSeeUsers = () => hasGrant('users');
 export const canManage = (org = state.org) => org && ['OWNER', 'ADMIN', 'MANAGER'].includes(org.role);
 export const isOwnerAdmin = (org = state.org) => org && ['OWNER', 'ADMIN'].includes(org.role);
 
